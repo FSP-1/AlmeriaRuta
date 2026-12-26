@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+
 import '../../../core/theme/app_theme.dart';
 import '../../../shared/services/line_models.dart';
 import '../../../shared/services/line_search_utils.dart';
@@ -7,7 +8,6 @@ import '../../../shared/widgets/app_search_field.dart';
 import '../../map/models/favorite_model.dart';
 import '../../map/viewmodels/favorites_viewmodel.dart';
 import '../../map/viewmodels/map_viewmodel.dart';
-import '../../map/viewmodels/notices_viewmodel.dart';
 import '../../map/views/optimized_map_view.dart';
 import '../models/stop_popup_model.dart';
 import '../viewmodels/lines_viewmodel.dart';
@@ -35,10 +35,7 @@ class _LineStopsContent extends StatefulWidget {
   final LineModel line;
   final LinesViewModel viewModel;
 
-  const _LineStopsContent({
-    required this.line,
-    required this.viewModel,
-  });
+  const _LineStopsContent({required this.line, required this.viewModel});
 
   @override
   State<_LineStopsContent> createState() => _LineStopsContentState();
@@ -53,14 +50,14 @@ class _LineStopsContentState extends State<_LineStopsContent> {
   @override
   void initState() {
     super.initState();
-    _stopsFuture = _loadStopsAndArrivals();
+    _stopsFuture = _loadStops();
   }
 
   @override
   void didUpdateWidget(covariant _LineStopsContent oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.line.id != widget.line.id) {
-      _stopsFuture = _loadStopsAndArrivals();
+      _stopsFuture = _loadStops();
     }
   }
 
@@ -81,9 +78,8 @@ class _LineStopsContentState extends State<_LineStopsContent> {
     }).toList();
   }
 
-  Future<List<StopModel>> _loadStopsAndArrivals() async {
+  Future<List<StopModel>> _loadStops() async {
     final stops = await widget.viewModel.getLineStops(widget.line.id);
-    await widget.viewModel.ensureLineArrivals(widget.line.id);
     _loadedStops = stops;
     return stops;
   }
@@ -92,12 +88,7 @@ class _LineStopsContentState extends State<_LineStopsContent> {
     if (widget.line.routes.isNotEmpty) {
       return widget.line.routes;
     }
-    return [
-      LineRouteModel(
-        name: widget.line.fullName,
-        stops: _loadedStops,
-      ),
-    ];
+    return [LineRouteModel(name: widget.line.fullName, stops: _loadedStops)];
   }
 
   void _openFirstMatchIfAny() {
@@ -151,7 +142,9 @@ class _LineStopsContentState extends State<_LineStopsContent> {
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
                     ),
-                    borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+                    borderRadius: const BorderRadius.vertical(
+                      top: Radius.circular(24),
+                    ),
                   ),
                   child: Row(
                     children: [
@@ -225,19 +218,21 @@ class _LineStopsContentState extends State<_LineStopsContent> {
                     builder: (context, snapshot) {
                       if (snapshot.connectionState == ConnectionState.waiting) {
                         return const Center(
-                          child: CircularProgressIndicator(color: AppTheme.primaryRed),
+                          child: CircularProgressIndicator(
+                            color: AppTheme.primaryRed,
+                          ),
                         );
                       }
 
                       if (snapshot.hasError) {
-                        return Center(
-                          child: Text('Error: ${snapshot.error}'),
-                        );
+                        return Center(child: Text('Error: ${snapshot.error}'));
                       }
 
                       final stops = snapshot.data ?? [];
                       final routes = _visibleRoutes();
-                      final normalizedQuery = LineSearchUtils.normalizeText(_query.trim());
+                      final normalizedQuery = LineSearchUtils.normalizeText(
+                        _query.trim(),
+                      );
 
                       if (normalizedQuery.isEmpty) {
                         if (routes.isEmpty) {
@@ -350,24 +345,20 @@ class _LineStopsContentState extends State<_LineStopsContent> {
     required FavoritesViewModel favVM,
     required bool isLast,
   }) {
-    final disabledStopIds = context.watch<NoticesViewModel>().disabledStops.map((s) => s.stopId).toSet();
-    final isDisabled = disabledStopIds.contains(stop.id) || stop.isDisabled;
+    final isDisabled = stop.isDisabled;
     final isStopFav = favVM.isFavorite(stop.id, FavoriteType.stop);
-    final minutes = linesViewModel.getArrivalMinutes(currentLine.id, stop.id);
-    final arrivalLabel = linesViewModel.formatArrivalLabel(minutes);
-    final badgeBackgroundColor = minutes == null
-        ? Colors.grey.withValues(alpha: 0.12)
-        : (minutes <= 3
-              ? Colors.red.withValues(alpha: 0.12)
-              : Colors.green.withValues(alpha: 0.12));
-    final badgeTextColor = minutes == null
-        ? Colors.grey[700]
-        : (minutes <= 3 ? Colors.red : Colors.green[800]);
 
     return Column(
       children: [
         InkWell(
-          onTap: isDisabled ? null : () => _showStopActions(context, stop, currentLine, linesViewModel),
+          onTap: isDisabled
+              ? null
+              : () => _showStopActions(
+                  context,
+                  stop,
+                  currentLine,
+                  linesViewModel,
+                ),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 0, vertical: 12),
             child: Row(
@@ -377,7 +368,9 @@ class _LineStopsContentState extends State<_LineStopsContent> {
                   width: 40,
                   height: 40,
                   decoration: BoxDecoration(
-                    color: (isDisabled ? Colors.grey : lineColor).withValues(alpha: 0.15),
+                    color: (isDisabled ? Colors.grey : lineColor).withValues(
+                      alpha: 0.15,
+                    ),
                     shape: BoxShape.circle,
                   ),
                   child: Icon(
@@ -416,14 +409,20 @@ class _LineStopsContentState extends State<_LineStopsContent> {
                         runSpacing: 6,
                         children: [
                           Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 2,
+                            ),
                             decoration: BoxDecoration(
                               color: Colors.grey[100],
                               borderRadius: BorderRadius.circular(4),
                             ),
                             child: Text(
                               LineUiUtils.resolveZoneName(stop.lat, stop.lon),
-                              style: TextStyle(fontSize: 12, color: Colors.grey[700]),
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: Colors.grey[700],
+                              ),
                             ),
                           ),
                         ],
@@ -432,22 +431,10 @@ class _LineStopsContentState extends State<_LineStopsContent> {
                   ),
                 ),
                 const SizedBox(width: 8),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                  decoration: BoxDecoration(
-                    color: badgeBackgroundColor,
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Text(
-                    arrivalLabel,
-                    style: TextStyle(
-                      fontWeight: FontWeight.w700,
-                      color: badgeTextColor,
-                    ),
-                  ),
-                ),
                 IconButton(
-                  tooltip: isStopFav ? 'Quitar de favoritos' : 'Guardar en favoritos',
+                  tooltip: isStopFav
+                      ? 'Quitar de favoritos'
+                      : 'Guardar en favoritos',
                   icon: Icon(
                     isStopFav ? Icons.star : Icons.star_border,
                     color: Colors.amber,
@@ -455,18 +442,18 @@ class _LineStopsContentState extends State<_LineStopsContent> {
                   onPressed: isDisabled
                       ? null
                       : () async {
-                    if (isStopFav) {
-                      await favVM.remove(stop.id, FavoriteType.stop);
-                    } else {
-                      await favVM.add(
-                        FavoriteModel(
-                          id: stop.id,
-                          name: stop.name,
-                          type: FavoriteType.stop,
-                        ),
-                      );
-                    }
-                  },
+                          if (isStopFav) {
+                            await favVM.remove(stop.id, FavoriteType.stop);
+                          } else {
+                            await favVM.add(
+                              FavoriteModel(
+                                id: stop.id,
+                                name: stop.name,
+                                type: FavoriteType.stop,
+                              ),
+                            );
+                          }
+                        },
                 ),
                 Icon(Icons.chevron_right, color: Colors.grey[400]),
               ],
@@ -508,7 +495,9 @@ class _LineStopsContentState extends State<_LineStopsContent> {
         builder: (context, snapshot) {
           final popup = snapshot.data;
           final passingLines = popup?.passingLines ?? [currentLine];
-          final zoneName = popup?.zoneName ?? LineUiUtils.resolveZoneName(stop.lat, stop.lon);
+          final zoneName =
+              popup?.zoneName ??
+              LineUiUtils.resolveZoneName(stop.lat, stop.lon);
 
           return SafeArea(
             child: Padding(
@@ -519,7 +508,10 @@ class _LineStopsContentState extends State<_LineStopsContent> {
                 children: [
                   Text(
                     stop.name,
-                    style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                    style: const TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                   const SizedBox(height: 8),
                   Text('Zona: $zoneName'),
@@ -532,110 +524,52 @@ class _LineStopsContentState extends State<_LineStopsContent> {
                   if (snapshot.connectionState == ConnectionState.waiting)
                     const Padding(
                       padding: EdgeInsets.symmetric(vertical: 8),
-                      child: CircularProgressIndicator(color: AppTheme.primaryRed),
+                      child: CircularProgressIndicator(
+                        color: AppTheme.primaryRed,
+                      ),
+                    )
+                  else if (snapshot.hasError)
+                    Text(
+                      'No se pudieron cargar las líneas de esta parada: ${snapshot.error}',
+                      style: TextStyle(color: Colors.red.shade700),
                     )
                   else
-                    Builder(
-                      builder: (context) {
-                        Map<String, int>? stopArrivals;
-                        bool isFetchingArrivals = false;
-
-                        return StatefulBuilder(
-                          builder: (context, setModalState) {
-                            final canFetch = !isFetchingArrivals;
-
-                            return Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                SizedBox(
-                                  width: double.infinity,
-                                  child: FilledButton.icon(
-                                    style: FilledButton.styleFrom(
-                                      backgroundColor: AppTheme.primaryRed,
-                                      foregroundColor: Colors.white,
-                                    ),
-                                    onPressed: canFetch
-                                        ? () async {
-                                            setModalState(() {
-                                              isFetchingArrivals = true;
-                                            });
-                                           try {
-                                              final results = await linesViewModel.fetchStopArrivals(
-                                                stop.id,
-                                                limit: passingLines.length,
-                                              );
-
-                                              if (context.mounted) {
-                                                setModalState(() {
-                                                  stopArrivals = results;
-                                                });
-                                              }
-                                            } finally {
-                                              if (context.mounted) {
-                                                setModalState(() {
-                                                  isFetchingArrivals = false;
-                                                });
-                                              }
-                                            }
-                                        }
-                                        : null,
-                                    icon: isFetchingArrivals
-                                        ? const SizedBox(
-                                            width: 18,
-                                            height: 18,
-                                            child: CircularProgressIndicator(
-                                              strokeWidth: 2,
-                                              color: Colors.white,
-                                            ),
-                                          )
-                                        : const Icon(Icons.schedule),
-                                    label: Text(
-                                      stopArrivals == null ? 'Obtener tiempos' : 'Actualizar tiempos',
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: passingLines
+                          .map(
+                            (line) => Padding(
+                              padding: const EdgeInsets.only(bottom: 8),
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  SizedBox(
+                                    width: 76,
+                                    child: Text(
+                                      'Línea ${line.name}',
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.w700,
+                                      ),
                                     ),
                                   ),
-                                ),         
-                                const SizedBox(height: 12),
-                                Column(
-                                  children: passingLines.map((line) {
-                                    final minutes = stopArrivals?[line.id];
-
-                                    final arrivalLabel =
-                                        linesViewModel.formatArrivalLabel(minutes);
-
-                                    final arrivalColor = minutes == null
-                                        ? Colors.grey[700]
-                                        : Colors.black;
-
-                                    return Padding(
-                                      padding: const EdgeInsets.only(bottom: 8),
-                                      child: Row(
-                                        children: [
-                                          Text(
-                                            line.name,
-                                            style: const TextStyle(
-                                              fontWeight: FontWeight.w700,
+                                  Expanded(
+                                    child: Text(
+                                      line.routes
+                                          .where(
+                                            (route) => route.stops.any(
+                                              (routeStop) =>
+                                                  routeStop.id == stop.id,
                                             ),
-                                          ),
-
-                                          const SizedBox(width: 10),
-
-                                          Text(
-                                            arrivalLabel,
-                                            style: TextStyle(
-                                              fontWeight: FontWeight.bold,
-                                              color: arrivalColor,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    );
-                                  }).toList(),
-                                ),
-                              ],
-                            );
-                          },
-                        );
-                      },
+                                          )
+                                          .map((route) => route.name)
+                                          .join(' · '),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          )
+                          .toList(),
                     ),
                   const SizedBox(height: 16),
                   Row(
@@ -647,7 +581,10 @@ class _LineStopsContentState extends State<_LineStopsContent> {
                             foregroundColor: Colors.white,
                           ),
                           onPressed: () {
-                            final rootNavigator = Navigator.of(context, rootNavigator: true);
+                            final rootNavigator = Navigator.of(
+                              context,
+                              rootNavigator: true,
+                            );
                             Navigator.pop(context);
                             Navigator.pop(context);
                             rootNavigator.push(

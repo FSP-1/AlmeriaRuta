@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 
-import '../../models/filter_mode.dart';
-import '../../viewmodels/map_viewmodel.dart';
 import '../../../../shared/services/line_search_utils.dart';
 import '../../../../shared/widgets/app_search_field.dart';
+import '../../models/filter_mode.dart';
+import '../../viewmodels/map_viewmodel.dart';
 
 Future<void> showLineSelectorSheet({
   required BuildContext context,
@@ -42,18 +42,16 @@ class _LineSelectorSheetState extends State<_LineSelectorSheet> {
     final filteredLines = LineSearchUtils.filterLines(
       widget.mapViewModel.lines,
       _query,
-      stopMatcher: (lineId, normalizedQuery) {
-        return widget.mapViewModel.stops.any(
-          (stop) =>
-              stop.lineIds.contains(lineId) &&
-              LineSearchUtils.normalizeText(stop.name).contains(normalizedQuery),
-        );
-      },
+      stopMatcher: (lineId, normalizedQuery) => widget.mapViewModel.stops.any(
+        (stop) =>
+            stop.lineIds.contains(lineId) &&
+            LineSearchUtils.normalizeText(stop.name).contains(normalizedQuery),
+      ),
     );
 
     return SafeArea(
       child: SizedBox(
-        height: MediaQuery.of(context).size.height * 0.65,
+        height: MediaQuery.sizeOf(context).height * 0.65,
         child: Column(
           children: [
             const ListTile(
@@ -68,28 +66,29 @@ class _LineSelectorSheetState extends State<_LineSelectorSheet> {
                 controller: _searchController,
                 autofocus: true,
                 query: _query,
-                hintText: 'Buscar línea por nombre o destino',
-                onQueryChanged: (value) {
-                  setState(() => _query = value);
-                },
+                hintText: 'Buscar línea o recorrido',
+                onQueryChanged: (value) => setState(() => _query = value),
               ),
             ),
             const Divider(height: 1),
             Expanded(
               child: filteredLines.isEmpty
-                  ? const Center(
-                      child: Text('No hay líneas que coincidan'),
-                    )
+                  ? const Center(child: Text('No hay líneas que coincidan'))
                   : ListView.builder(
                       itemCount: filteredLines.length,
                       itemBuilder: (context, index) {
                         final line = filteredLines[index];
                         return ListTile(
-                          leading: const Icon(Icons.directions_bus, color: Colors.red),
-                          title: Text('Línea ${line.name}'),
+                          leading: const Icon(
+                            Icons.directions_bus,
+                            color: Colors.red,
+                          ),
+                          title: Text(line.name),
                           subtitle: Text(line.fullName),
                           onTap: () {
-                            widget.mapViewModel.setFilter(MapFilter.line(line.id));
+                            widget.mapViewModel.setFilter(
+                              MapFilter.line(line.id),
+                            );
                             Navigator.pop(context);
                           },
                         );

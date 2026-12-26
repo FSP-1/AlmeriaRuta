@@ -76,13 +76,13 @@ class BusFilterSection extends StatelessWidget {
               icon: Icons.view_list,
               color: Colors.red,
               title: 'Línea específica',
-              subtitle: filter.mode == FilterMode.line && filter.lineId != null
-                  ? 'Actual: ${filter.lineId}'
+              subtitle: filter.mode == FilterMode.line
+                  ? mapViewModel.lines
+                        .where((line) => line.id == filter.lineId)
+                        .map((line) => line.fullName)
+                        .firstOrNull
                   : 'Selecciona una línea',
               onTap: () async {
-                if (filter.mode != FilterMode.line) {
-                  mapViewModel.setFilter(const MapFilter.all());
-                }
                 await showLineSelectorSheet(
                   context: context,
                   mapViewModel: mapViewModel,

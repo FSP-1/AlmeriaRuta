@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../../core/theme/app_theme.dart';
 import '../../../shared/services/line_models.dart';
 
@@ -16,16 +17,16 @@ class FavoriteLineSelector extends StatelessWidget {
     if (colorString == null || colorString.isEmpty) {
       return AppTheme.primaryRed;
     }
-    
+
     try {
       String cleanColor = colorString.replaceFirst('#', '');
-      
+
       if (cleanColor.length == 6) {
         cleanColor = 'FF$cleanColor';
       } else if (cleanColor.length != 8) {
         return AppTheme.primaryRed;
       }
-      
+
       return Color(int.parse('0x$cleanColor'));
     } catch (e) {
       return AppTheme.primaryRed;
@@ -61,7 +62,7 @@ class FavoriteLineSelector extends StatelessWidget {
               itemBuilder: (_, i) {
                 final line = lines[i];
                 final lineColor = _parseLineColor(line.color);
-                
+
                 return Card(
                   margin: const EdgeInsets.only(bottom: 8),
                   elevation: 2,
@@ -94,31 +95,15 @@ class FavoriteLineSelector extends StatelessWidget {
                           ),
                           const SizedBox(width: 12),
                           Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  line.fullName,
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 15,
-                                  ),
-                                ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  'Frecuencia: ${line.frequency}',
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    color: Colors.grey[600],
-                                  ),
-                                ),
-                              ],
+                            child: Text(
+                              line.fullName,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 15,
+                              ),
                             ),
                           ),
-                          Icon(
-                            Icons.chevron_right,
-                            color: Colors.grey[400],
-                          ),
+                          Icon(Icons.chevron_right, color: Colors.grey[400]),
                         ],
                       ),
                     ),

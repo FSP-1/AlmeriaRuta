@@ -2,18 +2,35 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:almeriarutav02/features/lines/viewmodels/lines_viewmodel.dart';
 import 'package:almeriarutav02/features/map/models/zone_model.dart';
+import 'package:almeriarutav02/features/map/services/stop_loader_service.dart';
 import 'package:almeriarutav02/shared/services/line_models.dart';
 
 void main() {
   group('LinesViewModel', () {
-    test('formatArrivalLabel maps null and minute thresholds', () {
-      final vm = LinesViewModel();
+    test(
+      'loads line routes and stop membership from the local data service',
+      () async {
+        final stop = StopModel(
+          id: '101',
+          name: 'Parada Centro',
+          lat: 36.84,
+          lon: -2.46,
+          zone: 'A',
+          lineIds: const {'1'},
+        );
+        final line = _line('1', 'L1', stops: [stop]);
+        final vm = LinesViewModel(
+          dataLoader: _MemoryStopLoaderService(lines: [line], stops: [stop]),
+        );
 
-      expect(vm.formatArrivalLabel(null), '--');
-      expect(vm.formatArrivalLabel(1), 'Llegando');
-      expect(vm.formatArrivalLabel(3), 'Inminente');
-      expect(vm.formatArrivalLabel(9), '9 min');
-    });
+        await vm.loadLines();
+
+        expect(vm.error, isNull);
+        expect(vm.lines.single.name, 'L1');
+        expect(await vm.getLineStops('1'), [stop]);
+        expect(await vm.getLinesPassingStop(stop, line), [line]);
+      },
+    );
 
     test('resolveLinesPassingStopUsingMapData falls back to current line when no lineIds', () {
       final vm = LinesViewModel();
@@ -26,7 +43,9 @@ void main() {
         zone: 'A',
       );
 
-      final result = vm.resolveLinesPassingStopUsingMapData(stop, currentLine, [stop]);
+      final result = vm.resolveLinesPassingStopUsingMapData(stop, currentLine, [
+        stop,
+      ]);
 
       expect(result, hasLength(1));
       expect(result.first.id, 'L1');
@@ -55,7 +74,10 @@ void main() {
       expect(popup.passingLines, isNotEmpty);
       expect(popup.passingLines.first.id, 'L1');
       expect(popup.zoneName, isNot('Sin zona definida'));
-      expect(AlmeriaZones.findZoneByLatLng(const LatLng(36.8385, -2.4630)), isNotNull);
+      expect(
+        AlmeriaZones.findZoneByLatLng(const LatLng(36.8385, -2.4630)),
+        isNotNull,
+      );
     });
 
     test('resolveLinesPassingStopUsingMapData supports nearby-name matching branch', () {
@@ -112,7 +134,19 @@ void main() {
   });
 }
 
-LineModel _line(String id, String name) {
+class _MemoryStopLoaderService extends StopLoaderService {
+  final List<LineModel> lines;
+  final List<StopModel> stops;
+
+  _MemoryStopLoaderService({required this.lines, required this.stops});
+
+  @override
+  Future<({List<LineModel> lines, List<StopModel> stops})> load() async {
+    return (lines: lines, stops: stops);
+  }
+}
+
+LineModel _line(String id, String name, {List<StopModel> stops = const []}) {
   return LineModel(
     id: id,
     name: name,
@@ -122,6 +156,6 @@ LineModel _line(String id, String name) {
     firstService: '06:30',
     lastService: '22:30',
     totalStops: 1,
-    stops: const [],
+    stops: stops,
   );
 }

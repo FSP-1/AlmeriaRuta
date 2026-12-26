@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../../shared/services/line_models.dart';
 import 'line_ui_utils.dart';
 
@@ -6,11 +7,7 @@ class LineCard extends StatelessWidget {
   final LineModel line;
   final VoidCallback onTap;
 
-  const LineCard({
-    super.key,
-    required this.line,
-    required this.onTap,
-  });
+  const LineCard({super.key, required this.line, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
@@ -56,29 +53,29 @@ class LineCard extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        line.fullName,
+                        'Línea ${line.name}',
                         style: const TextStyle(
                           fontWeight: FontWeight.bold,
                           fontSize: 16,
                         ),
-                        maxLines: 2,
+                        maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
-                      const SizedBox(height: 8),
+                      const SizedBox(height: 6),
                       Text(
-                        '${line.firstService} - ${line.lastService}',
+                        line.routes.map((route) => route.name).join(' · '),
                         style: TextStyle(fontSize: 13, color: Colors.grey[700]),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        'Frecuencia: ${line.frequency}',
-                        style: TextStyle(fontSize: 13, color: Colors.grey[700]),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
                       ),
                     ],
                   ),
                 ),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 8,
+                  ),
                   decoration: BoxDecoration(
                     color: lineColor,
                     borderRadius: BorderRadius.circular(8),
