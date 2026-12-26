@@ -59,7 +59,7 @@ Future<void> showTouristPlaceSheet({
                 const Padding(
                   padding: EdgeInsets.only(top: 4),
                   child: Text(
-                    'Ruta aproximada en linea recta (fallback)',
+                    'Ruta aproximada en línea recta (fallback)',
                     style: TextStyle(color: Colors.orange),
                   ),
                 ),
@@ -74,7 +74,9 @@ Future<void> showTouristPlaceSheet({
                     await onOpenDirections();
                   },
                   icon: const Icon(Icons.directions_walk),
-                  label: Text(hasRouteToThisPlace ? 'Recalcular a pie' : 'Ir a pie'),
+                  label: Text(
+                    hasRouteToThisPlace ? 'Recalcular a pie' : 'Ir a pie',
+                  ),
                 ),
                 const SizedBox(height: 10),
                 OutlinedButton.icon(

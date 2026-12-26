@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+
+import '../../../shared/services/line_models.dart';
+import '../models/location_model.dart';
 import '../viewmodels/map_viewmodel.dart';
 import '../tourism/viewmodels/tourism_viewmodel.dart';
 import '../widgets/map_filter_bar.dart';
@@ -24,11 +27,10 @@ class MapOverlaysBuilder {
 
   /// Builds the search widget overlay.
   static Widget buildSearchWidget(
-    Function(dynamic) onLocationSelected,
+    List<StopModel> stops,
+    ValueChanged<LocationModel> onLocationSelected,
   ) {
-    return SearchWidget(
-      onLocationSelected: onLocationSelected,
-    );
+    return SearchWidget(stops: stops, onLocationSelected: onLocationSelected);
   }
 
   /// Builds all positioned overlays (banners).
@@ -57,7 +59,8 @@ class MapOverlaysBuilder {
   /// Builds search widget as positioned overlay.
   static Widget buildSearchOverlay(
     bool showSearch,
-    Function(dynamic) onLocationSelected,
+    List<StopModel> stops,
+    ValueChanged<LocationModel> onLocationSelected,
   ) {
     if (!showSearch) {
       return const SizedBox.shrink();
@@ -67,9 +70,7 @@ class MapOverlaysBuilder {
       top: 0,
       left: 0,
       right: 0,
-      child: SearchWidget(
-        onLocationSelected: onLocationSelected,
-      ),
+      child: SearchWidget(stops: stops, onLocationSelected: onLocationSelected),
     );
   }
 }

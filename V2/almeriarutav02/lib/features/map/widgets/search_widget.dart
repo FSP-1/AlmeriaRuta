@@ -1,16 +1,18 @@
 import 'package:flutter/material.dart';
-import 'package:http/http.dart' as http;
-import 'dart:convert';
+
+import '../../../shared/services/line_models.dart';
 import '../models/location_model.dart';
 import '../models/zone_model.dart';
 import '../data/zone_aliases.dart';
 import '../../../core/theme/app_theme.dart';
 
 class SearchWidget extends StatefulWidget {
+  final List<StopModel> stops;
   final Function(LocationModel) onLocationSelected;
 
   const SearchWidget({
     super.key,
+    required this.stops,
     required this.onLocationSelected,
   });
 
@@ -21,7 +23,6 @@ class SearchWidget extends StatefulWidget {
 class _SearchWidgetState extends State<SearchWidget> {
   final TextEditingController _controller = TextEditingController();
   List<LocationModel> _suggestions = [];
-  bool _isLoading = false;
 
   @override
   Widget build(BuildContext context) {
@@ -44,29 +45,17 @@ class _SearchWidgetState extends State<SearchWidget> {
           TextField(
             controller: _controller,
             decoration: InputDecoration(
-              hintText: 'Buscar dirección o barrio...',
+              hintText: 'Buscar parada o zona...',
               prefixIcon: const Icon(Icons.search, color: AppTheme.primaryRed),
-              suffixIcon: _isLoading
-                  ? const Padding(
-                      padding: EdgeInsets.all(12),
-                      child: SizedBox(
-                        width: 20,
-                        height: 20,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: AppTheme.primaryRed,
-                        ),
-                      ),
+              suffixIcon: _controller.text.isNotEmpty
+                  ? IconButton(
+                      icon: const Icon(Icons.clear),
+                      onPressed: () {
+                        _controller.clear();
+                        setState(() => _suggestions = []);
+                      },
                     )
-                  : _controller.text.isNotEmpty
-                      ? IconButton(
-                          icon: const Icon(Icons.clear),
-                          onPressed: () {
-                            _controller.clear();
-                            setState(() => _suggestions = []);
-                          },
-                        )
-                      : null,
+                  : null,
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(12),
                 borderSide: BorderSide.none,
@@ -85,7 +74,10 @@ class _SearchWidgetState extends State<SearchWidget> {
                 itemBuilder: (context, index) {
                   final suggestion = _suggestions[index];
                   return ListTile(
-                    leading: const Icon(Icons.location_on, color: AppTheme.primaryRed),
+                    leading: const Icon(
+                      Icons.location_on,
+                      color: AppTheme.primaryRed,
+                    ),
                     title: Text(suggestion.name ?? 'Ubicación'),
                     subtitle: Text(
                       suggestion.address,
@@ -106,74 +98,53 @@ class _SearchWidgetState extends State<SearchWidget> {
     );
   }
 
-  void _onSearchChanged(String query) async {
-    if (query.length < 3) {
+  void _onSearchChanged(String query) {
+    final normalized = query.trim().toLowerCase();
+    if (normalized.isEmpty) {
       setState(() => _suggestions = []);
       return;
     }
 
-    // Check for zone aliases first
-    final normalized = query.toLowerCase().trim();
-    if (ZoneAliases.aliases.containsKey(normalized)) {
-      final zoneName = ZoneAliases.aliases[normalized]!;
-      final zone = AlmeriaZones.zones.firstWhere(
-        (z) => z.name == zoneName,
-        orElse: () => AlmeriaZones.zones.first,
-      );
+    final suggestions = <LocationModel>[];
+    for (final stop in widget.stops) {
+      if (stop.name.toLowerCase().contains(normalized) ||
+          stop.id.toLowerCase() == normalized) {
+        final lineIds = stop.lineIds.toList()..sort();
+        suggestions.add(
+          LocationModel(
+            latitude: stop.lat,
+            longitude: stop.lon,
+            address: lineIds.isEmpty
+                ? 'Parada'
+                : 'Líneas ${lineIds.join(', ')}',
+            name: stop.name,
+          ),
+        );
+      }
+    }
 
-      setState(() {
-        _suggestions = [
+    final addedZoneNames = <String>{};
+    for (final zone in AlmeriaZones.zones) {
+      final name = zone.name.toLowerCase();
+      final description = zone.description.toLowerCase();
+      final matchesAlias = ZoneAliases.aliases.entries.any(
+        (entry) => entry.value == zone.name && entry.key.contains(normalized),
+      );
+      if ((name.contains(normalized) ||
+              description.contains(normalized) ||
+              matchesAlias) &&
+          addedZoneNames.add(zone.name)) {
+        suggestions.add(
           LocationModel(
             latitude: zone.center.latitude,
             longitude: zone.center.longitude,
             address: zone.description,
             name: 'Zona: ${zone.name}',
           ),
-        ];
-        _isLoading = false;
-      });
-      return;
+        );
+      }
     }
-
-    setState(() => _isLoading = true);
-
-    try {
-      final suggestions = await _searchLocation(query);
-      setState(() {
-        _suggestions = suggestions;
-        _isLoading = false;
-      });
-    } catch (e) {
-      setState(() => _isLoading = false);
-    }
-  }
-
-  Future<List<LocationModel>> _searchLocation(String query) async {
-    final url = Uri.parse(
-      'https://nominatim.openstreetmap.org/search?'
-      'q=$query, Almería, España&'
-      'format=json&'
-      'limit=5&'
-      'bounded=1&'
-      'viewbox=-2.55,36.75,-2.35,36.90',
-    );
-
-    final response = await http.get(
-      url,
-      headers: {'User-Agent': 'AlmeriaRuta/1.0.0'},
-    );
-
-    if (response.statusCode == 200) {
-      final List<dynamic> data = json.decode(response.body);
-      return data.map((item) => LocationModel(
-        latitude: double.parse(item['lat']),
-        longitude: double.parse(item['lon']),
-        address: item['display_name'],
-        name: item['name'],
-      )).toList();
-    }
-
-    return [];
+    setState(() => _suggestions = suggestions.take(10).toList());
   }
 
   @override

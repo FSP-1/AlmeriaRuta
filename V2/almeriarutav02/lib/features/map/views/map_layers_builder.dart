@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
+
 import '../../../core/theme/app_theme.dart';
 import '../viewmodels/map_viewmodel.dart';
 import '../tourism/viewmodels/tourism_viewmodel.dart';
 import '../tourism/models/tourist_place.dart';
 import '../tourism/widgets/tourism_markers_layer.dart';
 import '../../../shared/services/line_models.dart';
-import '../../../shared/services/notices_api_service.dart';
 
 /// Builds all map layers (polygons, polylines, markers).
 class MapLayersBuilder {
@@ -19,12 +19,10 @@ class MapLayersBuilder {
     required bool isTouristBusRouteOnlyMode,
     required bool isWalkingRouteMode,
     required List<StopModel> markersToRender,
-    required List<DisabledStopModel> disabledStops,
     required Function(StopModel) onStopMarkerTap,
     required Function(TouristPlace) onTouristMarkerTap,
     required VoidCallback onTouristPlaceMarkerTap,
   }) {
-    final disabledStopIds = disabledStops.map((s) => s.stopId).toSet();
     return [
       // Base tile layer
       TileLayer(
@@ -37,9 +35,7 @@ class MapLayersBuilder {
 
       // Active route polyline
       if (mapViewModel.activeRoute.isNotEmpty)
-        PolylineLayer(
-          polylines: _buildRoutePolylines(mapViewModel),
-        ),
+        PolylineLayer(polylines: _buildRoutePolylines(mapViewModel)),
 
       // Stop markers and user location
       if (currentZoom >= 12 && !mapViewModel.isLoadingStops)
@@ -48,7 +44,6 @@ class MapLayersBuilder {
             mapViewModel: mapViewModel,
             isTouristBusRouteOnlyMode: isTouristBusRouteOnlyMode,
             markersToRender: markersToRender,
-            disabledStopIds: disabledStopIds,
             onStopMarkerTap: onStopMarkerTap,
             onTouristPlaceMarkerTap: onTouristPlaceMarkerTap,
           ),
@@ -64,10 +59,7 @@ class MapLayersBuilder {
       // Attribution
       RichAttributionWidget(
         attributions: [
-          TextSourceAttribution(
-            '© OpenStreetMap contributors',
-            onTap: () {},
-          ),
+          TextSourceAttribution('© OpenStreetMap contributors', onTap: () {}),
         ],
       ),
     ];
@@ -117,7 +109,9 @@ class MapLayersBuilder {
     ];
   }
 
-  static List<Polyline> _buildTouristBusSegmentPolylines(MapViewModel mapViewModel) {
+  static List<Polyline> _buildTouristBusSegmentPolylines(
+    MapViewModel mapViewModel,
+  ) {
     final plan = mapViewModel.activeTouristBusRoutePlan;
     if (plan == null) return const [];
 
@@ -178,42 +172,50 @@ class MapLayersBuilder {
     required MapViewModel mapViewModel,
     required bool isTouristBusRouteOnlyMode,
     required List<StopModel> markersToRender,
-    required Set<String> disabledStopIds,
     required Function(StopModel) onStopMarkerTap,
     required VoidCallback onTouristPlaceMarkerTap,
   }) {
     final markers = <Marker>[];
     final hasTouristBusPlan = mapViewModel.activeTouristBusRoutePlan != null;
     final transferStopIds = hasTouristBusPlan
-      ? mapViewModel.activeTouristBusRoutePlan!.segments
-        .skip(1)
-        .map((segment) => segment.boardingStop.id)
-        .toSet()
-      : <String>{};
+        ? mapViewModel.activeTouristBusRoutePlan!.segments
+              .skip(1)
+              .map((segment) => segment.boardingStop.id)
+              .toSet()
+        : <String>{};
 
     // Stop markers
     for (var index = 0; index < markersToRender.length; index++) {
       final stop = markersToRender[index];
-      final isDisabled = disabledStopIds.contains(stop.id);
       final isTouristRouteStop = isTouristBusRouteOnlyMode && hasTouristBusPlan;
       final isFirstRouteStop = isTouristRouteStop && index == 0;
-      final isLastRouteStop = isTouristRouteStop && index == markersToRender.length - 1;
-      final isTransferStop = isTouristRouteStop && transferStopIds.contains(stop.id);
-      final isIntermediateRouteStop = isTouristRouteStop && !isFirstRouteStop && !isLastRouteStop && !isTransferStop;
+      final isLastRouteStop =
+          isTouristRouteStop && index == markersToRender.length - 1;
+      final isTransferStop =
+          isTouristRouteStop && transferStopIds.contains(stop.id);
+      final isIntermediateRouteStop =
+          isTouristRouteStop &&
+          !isFirstRouteStop &&
+          !isLastRouteStop &&
+          !isTransferStop;
 
-        final markerSize = isIntermediateRouteStop ? 12.0 : (isTransferStop ? 34.0 : 30.0);
-        final iconSize = isIntermediateRouteStop ? 8.0 : (isTransferStop ? 18.0 : 16.0);
-        final markerColor = isDisabled
-          ? Colors.grey.withValues(alpha: 0.65)
-          : (isIntermediateRouteStop
-            ? Colors.blue.withValues(alpha: 0.75)
-            : (isFirstRouteStop
-              ? Colors.deepOrange
-              : (isLastRouteStop
-                ? Colors.green
-                : (isTransferStop
-                  ? Colors.deepPurple
-                  : (stop.lineIds.length > 1 ? Colors.purple : AppTheme.primaryRed)))));
+      final markerSize = isIntermediateRouteStop
+          ? 12.0
+          : (isTransferStop ? 34.0 : 30.0);
+      final iconSize = isIntermediateRouteStop
+          ? 8.0
+          : (isTransferStop ? 18.0 : 16.0);
+      final markerColor = isIntermediateRouteStop
+          ? Colors.blue.withValues(alpha: 0.75)
+          : (isFirstRouteStop
+                ? Colors.deepOrange
+                : (isLastRouteStop
+                      ? Colors.green
+                      : (isTransferStop
+                            ? Colors.deepPurple
+                            : (stop.lineIds.length > 1
+                                  ? Colors.purple
+                                  : AppTheme.primaryRed))));
 
       markers.add(
         Marker(
@@ -221,7 +223,7 @@ class MapLayersBuilder {
           width: markerSize,
           height: markerSize,
           child: GestureDetector(
-            onTap: isDisabled ? null : () => onStopMarkerTap(stop),
+            onTap: () => onStopMarkerTap(stop),
             child: Container(
               decoration: BoxDecoration(
                 color: markerColor,
@@ -232,15 +234,15 @@ class MapLayersBuilder {
                 ),
               ),
               child: Icon(
-                isDisabled
-                    ? Icons.location_off
-                    : (isIntermediateRouteStop
-                        ? Icons.circle
-                        : (isFirstRouteStop
-                            ? Icons.fmd_good
-                            : (isLastRouteStop
+                isIntermediateRouteStop
+                    ? Icons.circle
+                    : (isFirstRouteStop
+                          ? Icons.fmd_good
+                          : (isLastRouteStop
                                 ? Icons.flag
-                                : (isTransferStop ? Icons.swap_calls : Icons.directions_bus)))),
+                                : (isTransferStop
+                                      ? Icons.swap_calls
+                                      : Icons.directions_bus))),
                 color: Colors.white,
                 size: iconSize,
               ),
@@ -263,36 +265,31 @@ class MapLayersBuilder {
               shape: BoxShape.circle,
               border: Border.all(color: Colors.white, width: 3),
             ),
-            child: const Icon(
-              Icons.person,
-              color: Colors.white,
-              size: 20,
-            ),
+            child: const Icon(Icons.person, color: Colors.white, size: 20),
           ),
         ),
       );
     }
 
     // Tourist place marker (in tourist bus route mode)
-    if (isTouristBusRouteOnlyMode && mapViewModel.selectedTouristPlace != null) {
+    if (isTouristBusRouteOnlyMode &&
+        mapViewModel.selectedTouristPlace != null) {
       markers.add(
         Marker(
           point: mapViewModel.selectedTouristPlace!.location,
           width: 44,
           height: 44,
           child: GestureDetector(
-            onTap: mapViewModel.activeTouristBusRoutePlan == null ? null : onTouristPlaceMarkerTap,
+            onTap: mapViewModel.activeTouristBusRoutePlan == null
+                ? null
+                : onTouristPlaceMarkerTap,
             child: Container(
               decoration: BoxDecoration(
                 color: Colors.orange,
                 shape: BoxShape.circle,
                 border: Border.all(color: Colors.white, width: 3),
               ),
-              child: const Icon(
-                Icons.place,
-                color: Colors.white,
-                size: 24,
-              ),
+              child: const Icon(Icons.place, color: Colors.white, size: 24),
             ),
           ),
         ),

@@ -1,4 +1,5 @@
 import 'package:latlong2/latlong.dart';
+
 import '../tourism/utils/tourist_bus_route_planner.dart';
 import 'osrm_routing_service.dart';
 
@@ -56,14 +57,16 @@ class BusRoutePolylineBuilder {
 
     // 1. Walk: user → first boarding stop
     final boarding = plan.segments.first.boardingStop;
-    walkToBoard.addAll(await _routing.getSegmentPoints(
-      userLocation,
-      LatLng(boarding.lat, boarding.lon),
-      profile: 'walking',
-    ));
+    walkToBoard.addAll(
+      await _routing.getSegmentPoints(
+        userLocation,
+        LatLng(boarding.lat, boarding.lon),
+        profile: 'walking',
+      ),
+    );
 
     // 2. Bus legs: follow the planned line stop sequence exactly.
-    // This avoids OSRM road shortcuts that can diverge from the selected line.
+    // Keep bus geometry aligned with the selected line.
     for (final segment in plan.segments) {
       final stops = segment.routeStops;
       for (final stop in stops) {
@@ -76,11 +79,13 @@ class BusRoutePolylineBuilder {
 
     // 3. Walk: last stop → tourist place
     final lastStop = plan.segments.last.destinationStop;
-    walkToPlace.addAll(await _routing.getSegmentPoints(
-      LatLng(lastStop.lat, lastStop.lon),
-      plan.place.location,
-      profile: 'walking',
-    ));
+    walkToPlace.addAll(
+      await _routing.getSegmentPoints(
+        LatLng(lastStop.lat, lastStop.lon),
+        plan.place.location,
+        profile: 'walking',
+      ),
+    );
 
     return TouristBusRoutePolylineParts(
       walkToBoard: walkToBoard,
@@ -89,7 +94,10 @@ class BusRoutePolylineBuilder {
     );
   }
 
-  Future<List<LatLng>> build(TouristBusRoutePlan plan, LatLng userLocation) async {
+  Future<List<LatLng>> build(
+    TouristBusRoutePlan plan,
+    LatLng userLocation,
+  ) async {
     final parts = await buildParts(plan, userLocation);
     return parts.combined.isEmpty ? plan.routePoints : parts.combined;
   }
