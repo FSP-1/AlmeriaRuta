@@ -12,6 +12,7 @@ dependencies:
   flutter:
     sdk: flutter
   cupertino_icons: ^2.0.0
+  csv: ^9.0.0
   provider: ^6.1.2
   http: ^1.2.2
   location_picker_flutter_map: ^4.1.0
@@ -49,3 +50,5 @@ flutter:
 
   assets:
     - assets/app_icon/app_icon.png
+    - assets/data/Paradas.csv
+    - assets/data/todas_las_lineas.json

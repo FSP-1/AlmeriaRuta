@@ -6,11 +6,9 @@ import 'package:latlong2/latlong.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../shared/services/line_models.dart';
 import '../models/filter_mode.dart';
-import '../viewmodels/notices_viewmodel.dart';
 import '../viewmodels/map_viewmodel.dart';
 import '../filters/map_filter_menu_sheet.dart';
 import '../widgets/map_floating_buttons.dart';
-import '../widgets/notices_marquee_widget.dart';
 import '../widgets/map_simple_menu_overlay.dart';
 import '../widgets/stop_info_sheet.dart';
 import '../widgets/tourist_bus_stop_info_sheet.dart';
@@ -46,6 +44,10 @@ class _OptimizedMapViewState extends State<OptimizedMapView> {
   bool _isSimpleMenuOpen = false;
   bool _isRefreshingLocation = false;
 
+  void _toggleSimpleMenu() {
+    setState(() => _isSimpleMenuOpen = !_isSimpleMenuOpen);
+  }
+
   @override
   void initState() {
     super.initState();
@@ -58,14 +60,11 @@ class _OptimizedMapViewState extends State<OptimizedMapView> {
         openWithFavoritesFilter: widget.openWithFavoritesFilter,
       );
       if (mounted) {
-        MapInitializationHandler.centerOnInitialStop(_mapController, widget.initialStop);
+        MapInitializationHandler.centerOnInitialStop(
+          _mapController,
+          widget.initialStop,
+        );
       }
-    });
-  }
-
-  void _toggleSimpleMenu() {
-    setState(() {
-      _isSimpleMenuOpen = !_isSimpleMenuOpen;
     });
   }
 
@@ -96,13 +95,21 @@ class _OptimizedMapViewState extends State<OptimizedMapView> {
             category: TouristCategory.leisure,
           );
           Navigator.pop(ctx);
-          showTouristBusStopsSheet(context: context, place: place, mapViewModel: vm);
+          showTouristBusStopsSheet(
+            context: context,
+            place: place,
+            mapViewModel: vm,
+          );
         },
       ),
     );
   }
 
-  void _onTouristBusStopTap(BuildContext context, StopModel stop, MapViewModel vm) {
+  void _onTouristBusStopTap(
+    BuildContext context,
+    StopModel stop,
+    MapViewModel vm,
+  ) {
     showModalBottomSheet(
       context: context,
       builder: (_) => TouristBusStopInfoSheet(
@@ -116,17 +123,10 @@ class _OptimizedMapViewState extends State<OptimizedMapView> {
   Future<void> _openDirections(MapViewModel vm, StopModel stop) async {
     if (vm.userLocation == null) return;
     try {
-      final route = await vm.getRoute(vm.userLocation!, LatLng(stop.lat, stop.lon));
-      vm.setRoute(stop, route);
-    } catch (_) {
-      vm.setRoute(stop, [vm.userLocation!, LatLng(stop.lat, stop.lon)]);
-    }
-  }
-
-  Future<void> _openDirectionsByProfile(MapViewModel vm, StopModel stop, String profile) async {
-    if (vm.userLocation == null) return;
-    try {
-      final route = await vm.getRoute(vm.userLocation!, LatLng(stop.lat, stop.lon), profile: profile);
+      final route = await vm.getRoute(
+        vm.userLocation!,
+        LatLng(stop.lat, stop.lon),
+      );
       vm.setRoute(stop, route);
     } catch (_) {
       vm.setRoute(stop, [vm.userLocation!, LatLng(stop.lat, stop.lon)]);
@@ -142,7 +142,8 @@ class _OptimizedMapViewState extends State<OptimizedMapView> {
       FilterMode.nearby => 'Bus: cercanas',
       FilterMode.all => 'Bus: todas',
       FilterMode.favorites => 'Bus: favoritas',
-      FilterMode.line => 'Bus: linea ${mapViewModel.currentFilter.lineId ?? '-'}',
+      FilterMode.line =>
+        'Bus: linea ${mapViewModel.currentFilter.lineId ?? '-'}',
     };
 
     final tourismLabel = tourismViewModel.isEnabled
@@ -202,7 +203,8 @@ class _OptimizedMapViewState extends State<OptimizedMapView> {
               actions: [
                 IconButton(
                   icon: const Icon(Icons.info_outline),
-                  onPressed: () => showMapTutorialFlow(context: context, isFirstTime: false),
+                  onPressed: () =>
+                      showMapTutorialFlow(context: context, isFirstTime: false),
                 ),
                 IconButton(
                   icon: Icon(_showSearch ? Icons.close : Icons.search),
@@ -227,9 +229,9 @@ class _OptimizedMapViewState extends State<OptimizedMapView> {
       ),
       body: Consumer2<MapViewModel, TourismViewModel>(
         builder: (context, mapViewModel, tourismViewModel, _) {
-          final disabledStopIds = context.watch<NoticesViewModel>().disabledStops.map((s) => s.stopId).toSet();
           final isTouristBusMode =
-              mapViewModel.isTouristBusRouteOnlyMode && mapViewModel.activeRoute.isNotEmpty;
+              mapViewModel.isTouristBusRouteOnlyMode &&
+              mapViewModel.activeRoute.isNotEmpty;
           final isWalkingMode =
               mapViewModel.activeRoute.isNotEmpty && !isTouristBusMode;
           final isFavoritesEmpty =
@@ -239,30 +241,21 @@ class _OptimizedMapViewState extends State<OptimizedMapView> {
 
           final markersToRender = isTouristBusMode
               ? mapViewModel.touristBusRouteStops
-              : (mapViewModel.activeRoute.isNotEmpty && mapViewModel.targetStop != null
-                  ? [mapViewModel.targetStop!]
-                  : mapViewModel.filteredStops);
-
-            final markersWithDisabledState = markersToRender
-              .map((stop) => stop.copyWith(isDisabled: disabledStopIds.contains(stop.id)))
-              .toList();
+              : (mapViewModel.activeRoute.isNotEmpty &&
+                        mapViewModel.targetStop != null
+                    ? [mapViewModel.targetStop!]
+                    : mapViewModel.filteredStops);
 
           return Stack(
             children: [
               Column(
                 children: [
-                  NoticesMarqueeWidget(
-                    onTap: () {
-                      final noticesVM = context.read<NoticesViewModel>();
-                      showModalBottomSheet(
-                        context: context,
-                        isScrollControlled: true,
-                        builder: (_) => NoticesSummarySheet(noticesVM: noticesVM),
-                      );
-                    },
-                  ),
                   if (!isTouristBusMode)
-                    _buildActiveFiltersBar(context, mapViewModel, tourismViewModel),
+                    _buildActiveFiltersBar(
+                      context,
+                      mapViewModel,
+                      tourismViewModel,
+                    ),
                   Expanded(
                     child: MapWidget(
                       mapController: _mapController,
@@ -271,25 +264,24 @@ class _OptimizedMapViewState extends State<OptimizedMapView> {
                       tourismViewModel: tourismViewModel,
                       isTouristBusRouteOnlyMode: isTouristBusMode,
                       isWalkingRouteMode: isWalkingMode,
-                      markersToRender: markersWithDisabledState,
-                      disabledStops: context.watch<NoticesViewModel>().disabledStops,
+                      markersToRender: markersToRender,
                       onZoomChanged: (z) => setState(() => _currentZoom = z),
-                      onStopTap: (stop) => _onStopTap(context, stop, mapViewModel),
+                      onStopTap: (stop) =>
+                          _onStopTap(context, stop, mapViewModel),
                       onTouristBusStopTap: (stop) =>
                           _onTouristBusStopTap(context, stop, mapViewModel),
                     ),
                   ),
                 ],
               ),
-              if (_isSimpleMenuOpen)
-                MapSimpleMenuOverlay(
-                  isOpen: _isSimpleMenuOpen,
-                  onClose: _toggleSimpleMenu,
-                ),
               MapOverlaysBuilder.buildSearchOverlay(
                 _showSearch,
+                mapViewModel.stops,
                 (location) {
-                  _mapController.move(LatLng(location.latitude, location.longitude), 15.0);
+                  _mapController.move(
+                    LatLng(location.latitude, location.longitude),
+                    15.0,
+                  );
                   setState(() => _showSearch = false);
                 },
               ),
@@ -297,6 +289,10 @@ class _OptimizedMapViewState extends State<OptimizedMapView> {
                 mapViewModel: mapViewModel,
                 isFavoritesFilterEmpty: isFavoritesEmpty,
                 isTouristBusRouteOnlyMode: isTouristBusMode,
+              ),
+              MapSimpleMenuOverlay(
+                isOpen: _isSimpleMenuOpen,
+                onClose: _toggleSimpleMenu,
               ),
             ],
           );
@@ -316,28 +312,33 @@ class _OptimizedMapViewState extends State<OptimizedMapView> {
                     context: context,
                     barrierDismissible: false,
                     builder: (_) => const Center(
-                      child: CircularProgressIndicator(color: AppTheme.primaryRed),
+                      child: CircularProgressIndicator(
+                        color: AppTheme.primaryRed,
+                      ),
                     ),
                   );
-                  
+
                   final nav = Navigator.of(context, rootNavigator: true);
 
-                    mapViewModel.refreshCurrentLocation().whenComplete(() {
-                      if (!mounted) return;
+                  mapViewModel
+                      .refreshCurrentLocation()
+                      .whenComplete(() {
+                        if (!mounted) return;
 
-                      if (nav.canPop()) {
-                        nav.pop();
-                      }
+                        if (nav.canPop()) {
+                          nav.pop();
+                        }
 
-                      setState(() => _isRefreshingLocation = false);
-                    }).then((_) {
-                      if (!mounted) return;
+                        setState(() => _isRefreshingLocation = false);
+                      })
+                      .then((_) {
+                        if (!mounted) return;
 
-                      MapFabActions.centerOnUser(
-                        mapController: _mapController,
-                        userLocation: mapViewModel.userLocation,
-                      );
-                    });
+                        MapFabActions.centerOnUser(
+                          mapController: _mapController,
+                          userLocation: mapViewModel.userLocation,
+                        );
+                      });
                 },
                 onFavorites: () => MapFabActions.openFavorites(
                   context: context,

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
 import 'dart:convert';
 import 'dart:async';
 
@@ -27,9 +28,9 @@ class MapViewModel extends ChangeNotifier {
     OsrmRoutingService? routing,
     StopLoaderService? stopLoader,
     BusRoutePolylineBuilder? polylineBuilder,
-  })  : _routing = routing ?? OsrmRoutingService(),
-        _stopLoader = stopLoader ?? StopLoaderService(),
-        _polylineBuilder = polylineBuilder ?? BusRoutePolylineBuilder();
+  }) : _routing = routing ?? OsrmRoutingService(),
+       _stopLoader = stopLoader ?? StopLoaderService(),
+       _polylineBuilder = polylineBuilder ?? BusRoutePolylineBuilder();
 
   // ── State ─────────────────────────────────────────────────────────────────
 
@@ -83,7 +84,8 @@ class MapViewModel extends ChangeNotifier {
   StopModel? get targetStop => _targetStop;
   TouristPlace? get selectedTouristPlace => _selectedTouristPlace;
   List<StopModel> get touristBusRouteStops => _touristBusRouteStops;
-  TouristBusRoutePlan? get activeTouristBusRoutePlan => _activeTouristBusRoutePlan;
+  TouristBusRoutePlan? get activeTouristBusRoutePlan =>
+      _activeTouristBusRoutePlan;
   bool get isTouristBusRouteOnlyMode => _isTouristBusRouteOnlyMode;
   List<LatLng> get activeRoute => _activeRoute;
   List<LatLng> get touristWalkToBoardRoute => _touristWalkToBoardRoute;
@@ -187,7 +189,8 @@ class MapViewModel extends ChangeNotifier {
       } catch (_) {}
     }
     _favoriteStopIds = ids;
-    if (_currentFilter.mode == FilterMode.favorites && _favoriteStopIds.isEmpty) {
+    if (_currentFilter.mode == FilterMode.favorites &&
+        _favoriteStopIds.isEmpty) {
       _currentFilter = const MapFilter.nearby();
     }
     notifyListeners();
@@ -210,27 +213,37 @@ class MapViewModel extends ChangeNotifier {
     if (!_showBusStops) return <StopModel>[];
 
     final byMode = switch (_currentFilter.mode) {
-      FilterMode.nearby => _userLocation == null
-          ? <StopModel>[]
-          : _stops.where((s) {
-              return Geolocator.distanceBetween(
-                    _userLocation!.latitude, _userLocation!.longitude,
-                    s.lat, s.lon,
-                  ) <=
-                  800;
-            }).toList(),
+      FilterMode.nearby =>
+        _userLocation == null
+            ? <StopModel>[]
+            : _stops.where((s) {
+                return Geolocator.distanceBetween(
+                      _userLocation!.latitude,
+                      _userLocation!.longitude,
+                      s.lat,
+                      s.lon,
+                    ) <=
+                    800;
+              }).toList(),
       FilterMode.all => _stops,
-      FilterMode.favorites => _favoriteStopIds.isEmpty
-          ? <StopModel>[]
-          : _stops.where((s) => _favoriteStopIds.contains(s.id)).toList(),
-      FilterMode.line => _currentFilter.lineId == null
-          ? _stops
-          : _stops.where((s) => s.lineIds.contains(_currentFilter.lineId)).toList(),
+      FilterMode.favorites =>
+        _favoriteStopIds.isEmpty
+            ? <StopModel>[]
+            : _stops.where((s) => _favoriteStopIds.contains(s.id)).toList(),
+      FilterMode.line =>
+        _currentFilter.lineId == null
+            ? _stops
+            : _stops
+                  .where((s) => s.lineIds.contains(_currentFilter.lineId))
+                  .toList(),
     };
 
     if (_activeZone == null) return byMode;
     return byMode.where((s) {
-      return AlmeriaZones.isPointInsidePolygon(LatLng(s.lat, s.lon), _activeZone!.polygon);
+      return AlmeriaZones.isPointInsidePolygon(
+        LatLng(s.lat, s.lon),
+        _activeZone!.polygon,
+      );
     }).toList();
   }
 
@@ -248,13 +261,20 @@ class MapViewModel extends ChangeNotifier {
 
   // ── Routing ───────────────────────────────────────────────────────────────
 
-  Future<List<LatLng>> getRoute(LatLng from, LatLng to, {String profile = 'walking'}) async {
+  Future<List<LatLng>> getRoute(
+    LatLng from,
+    LatLng to, {
+    String profile = 'walking',
+  }) async {
     final result = await getRouteResult(from, to, profile: profile);
     return result.points;
   }
 
-  Future<RouteResult> getRouteResult(LatLng from, LatLng to, {String profile = 'walking'}) =>
-      _routing.getRoute(from, to, profile: profile);
+  Future<RouteResult> getRouteResult(
+    LatLng from,
+    LatLng to, {
+    String profile = 'walking',
+  }) => _routing.getRoute(from, to, profile: profile);
 
   void setRoute(StopModel stop, List<LatLng> route) {
     _targetStop = stop;
@@ -330,18 +350,24 @@ class MapViewModel extends ChangeNotifier {
     for (final opt in raw) {
       final id = opt.stop.id;
       final existing = bestByStop[id];
-      if (existing == null || opt.distanceToPlaceMeters < existing.distanceToPlaceMeters) {
+      if (existing == null ||
+          opt.distanceToPlaceMeters < existing.distanceToPlaceMeters) {
         bestByStop[id] = opt;
       }
     }
 
     final deduped = bestByStop.values.toList()
-      ..sort((a, b) => a.distanceToPlaceMeters.compareTo(b.distanceToPlaceMeters));
+      ..sort(
+        (a, b) => a.distanceToPlaceMeters.compareTo(b.distanceToPlaceMeters),
+      );
 
     return deduped.take(limit).toList();
   }
 
-  TouristBusRoutePlan? buildTouristBusRoutePlan(TouristPlace place, StopModel destinationStop) {
+  TouristBusRoutePlan? buildTouristBusRoutePlan(
+    TouristPlace place,
+    StopModel destinationStop,
+  ) {
     if (_userLocation == null) return null;
 
     final plan = TouristBusRoutePlanner.buildPlan(
@@ -352,11 +378,11 @@ class MapViewModel extends ChangeNotifier {
     );
     if (plan == null) return null;
 
-  /*  final directWalkMeters = Geolocator.distanceBetween(
+    /*  final directWalkMeters = Geolocator.distanceBetween(
       _userLocation!.latitude, _userLocation!.longitude,
       place.location.latitude, place.location.longitude,
     );*/
-    return plan ;
+    return plan;
   }
 
   Future<void> applyTouristBusRoutePlan(TouristBusRoutePlan plan) async {
@@ -382,10 +408,12 @@ class MapViewModel extends ChangeNotifier {
     _isLoading = false;
     _startRouteLocationRefreshTimer();
 
-    debugPrint('[MapViewModel] Applying tourist plan: place=${plan.place.name} '
+    debugPrint(
+      '[MapViewModel] Applying tourist plan: place=${plan.place.name} '
       'segments=${plan.segments.length} routeStops=${plan.routeStops.length} '
       'polylinePoints=${_activeRoute.length} busPoints=${_touristBusRoute.length} '
-      'walkToBoardPoints=${_touristWalkToBoardRoute.length} walkToPlacePoints=${_touristWalkToPlaceRoute.length}');
+      'walkToBoardPoints=${_touristWalkToBoardRoute.length} walkToPlacePoints=${_touristWalkToPlaceRoute.length}',
+    );
 
     notifyListeners();
   }
@@ -401,14 +429,20 @@ class MapViewModel extends ChangeNotifier {
   String calculateDistance(StopModel stop) {
     if (_userLocation == null) return '---';
     return Geolocator.distanceBetween(
-      _userLocation!.latitude, _userLocation!.longitude, stop.lat, stop.lon,
+      _userLocation!.latitude,
+      _userLocation!.longitude,
+      stop.lat,
+      stop.lon,
     ).round().toString();
   }
 
   String calculateWalkingTime(StopModel stop) {
     if (_userLocation == null) return '---';
     final d = Geolocator.distanceBetween(
-      _userLocation!.latitude, _userLocation!.longitude, stop.lat, stop.lon,
+      _userLocation!.latitude,
+      _userLocation!.longitude,
+      stop.lat,
+      stop.lon,
     );
     return OsrmRoutingService.walkMinutes(d).toString();
   }
@@ -416,16 +450,20 @@ class MapViewModel extends ChangeNotifier {
   String calculateDistanceToPoint(LatLng point) {
     if (_userLocation == null) return '---';
     return Geolocator.distanceBetween(
-      _userLocation!.latitude, _userLocation!.longitude,
-      point.latitude, point.longitude,
+      _userLocation!.latitude,
+      _userLocation!.longitude,
+      point.latitude,
+      point.longitude,
     ).round().toString();
   }
 
   String calculateWalkingTimeToPoint(LatLng point) {
     if (_userLocation == null) return '---';
     final d = Geolocator.distanceBetween(
-      _userLocation!.latitude, _userLocation!.longitude,
-      point.latitude, point.longitude,
+      _userLocation!.latitude,
+      _userLocation!.longitude,
+      point.latitude,
+      point.longitude,
     );
     return OsrmRoutingService.walkMinutes(d).toString();
   }
@@ -444,7 +482,9 @@ class MapViewModel extends ChangeNotifier {
     _routeDurationMinutes = 0;
     _isRouteFallback = false;
     if (setFilter) {
-      _currentFilter = lineId == null ? const MapFilter.all() : MapFilter.line(lineId);
+      _currentFilter = lineId == null
+          ? const MapFilter.all()
+          : MapFilter.line(lineId);
     }
     notifyListeners();
   }

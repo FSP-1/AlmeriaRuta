@@ -89,6 +89,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "3.0.8"
+  csv:
+    dependency: "direct main"
+    description:
+      name: csv
+      sha256: "54ef4057c1beb23b52fc317379866573ce04c12134ff2cdec4c64c7b4992b962"
+      url: "https://pub.dev"
+    source: hosted
+    version: "9.0.0"
   cupertino_icons:
     dependency: "direct main"
     description:
