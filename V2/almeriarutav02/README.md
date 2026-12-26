@@ -1,93 +1,47 @@
-# AlmeriaRuta V2 (Flutter)
+# AlmeriaRuta V2 — mapa local
 
-Cliente móvil Flutter del proyecto AlmeriaRuta.
+Esta rama mantiene la aplicación centrada en el mapa y no consulta la API del
+backend para obtener paradas, líneas o recorridos de autobús. Los datos se
+cargan desde los recursos incluidos en la aplicación:
 
-## Funcionalidades destacadas
+- `assets/data/Paradas.csv`: identificadores, nombres y coordenadas de paradas.
+- `assets/data/todas_las_lineas.json`: líneas, nombres de rutas y orden de sus
+  paradas.
 
-- Mapa interactivo con paradas y filtros (cercanas, todas, favoritas, por línea)
-- Modo turístico con categorías (playas, museos, monumentos, parques, compras, puerto, ocio)
-- Ruta automática a lugares turísticos con OSRM
-- Fallback a línea recta cuando falla el routing
-- Distancia y tiempo estimado para rutas
-- Sistema de tickets, validación y recarga
-- Notificaciones locales:
-	- Caducidad de mensual: aviso 3 días antes (configurable) + botón “Aceptar”
-	- Llegada: aviso cuando falten X minutos a una parada, seleccionando parada y línea
+Para cambiar esos datos hay que actualizar los archivos del directorio
+`assets/data/` y volver a generar la aplicación. La app no permite importar
+archivos desde la interfaz.
+
+## Funcionalidades del mapa
+
+- GPS y selección de paradas cercanas.
+- Filtros para ver todas las paradas, favoritas o las asociadas a una línea.
+- Favoritos de paradas y líneas guardados en el dispositivo.
+- Lugares turísticos locales con filtros por categoría.
+- Recorridos de autobús construidos con el orden local de las paradas.
+- OSRM para calcular los tramos a pie y conectar recorridos.
+
+El mapa base y OSRM son servicios externos y requieren conexión a Internet.
+No se necesita iniciar el backend de AlmeriaRuta para cargar los datos del
+mapa.
 
 ## Arquitectura
 
-Proyecto basado en MVVM con `Provider` y `ChangeNotifier`.
+La app usa MVVM con `Provider` y `ChangeNotifier`.
 
-Rutas clave:
+- `lib/features/map/`: mapa, filtros, ubicación y cálculo de rutas.
+- `lib/features/lines/`: presentación local de líneas y recorridos.
+- `lib/shared/`: modelos y widgets compartidos.
+- `assets/data/`: datos locales empaquetados.
 
-- `lib/features/map/` lógica y UI de mapa
-- `lib/features/map/tourism/` módulo turístico
-- `lib/features/home/` home y navegación principal
-- `lib/features/notifications/` configuración y scheduling de notificaciones (MVVM)
-- `lib/shared/` servicios comunes, modelos compartidos y widgets reutilizables
+## Ejecutar y probar
 
-### Filtros del mapa
-
-El mapa usa un sistema de filtros organizado por carpetas para que sea fácil añadir nuevas capas sin mezclar lógica:
-
-```text
-lib/features/map/filters/
-├── README.md
-├── map_filter_menu_sheet.dart
-├── shared/
-│   └── filter_option_tile.dart
-├── bus/
-│   ├── bus_filter_section.dart
-│   └── line_selector_sheet.dart
-├── tourism/
-│   └── tourism_filter_section.dart
-└── zones/
-	└── zone_filter_section.dart
-```
-
-Regla práctica:
-- Si añades una nueva capa al mapa, crea primero su carpeta dentro de `lib/features/map/filters/`.
-- Después registra esa capa en `map_filter_menu_sheet.dart`.
-- `shared/` es para piezas reutilizables entre filtros.
-
-Ejemplos de futuras capas:
-- `pedestrian/`
-- `scooters/`
-- `bike_lanes/`
-
-## Ejecución
+Desde este directorio:
 
 ```bash
 flutter pub get
 flutter run
+flutter test
 ```
 
-Notas:
-- Emulador Android: el backend se consume desde `http://10.0.2.2:5000`.
-- Móvil físico: cambia `apiBaseUrl` en `lib/core/constants/app_constants.dart` a la IP del PC.
-
-## Backend local recomendado
-
-Desde la raíz del repositorio:
-
-```bash
-cd backend
-python almeria_busmaps_api.py
-```
-
-## Icono (launcher)
-
-El icono se genera desde `assets/app_icon/app_icon.png`:
-
-```bash
-dart run flutter_launcher_icons
-```
-
-## Documentación completa
-
-Consulta el [README raíz](../../README.md) para la visión general del repositorio y el [índice de documentación](../../documentacion/README.md) para navegar por arquitectura, API, algoritmo turístico y tests.
-
-Documentación específica del cliente Flutter:
-
-- [Cambios de turismo, rutas y caché](../../documentacion/mapa-turismo/CAMBIOS_TURISMO_RUTAS_Y_CACHE.md)
-- [Filtros del mapa](lib/features/map/filters/README.md)
+No es necesario arrancar `backend/almeria_busmaps_api.py` para usar el mapa.
