@@ -242,23 +242,26 @@ class _OperarioNoticeTabState extends State<OperarioNoticeTab> {
                         ] else ...[
                           SizedBox(
                             height: 220,
-                            child: ListView(
-                              shrinkWrap: true,
-                              children: [
-                                ...vm.lineStops.map(
-                                  (stop) => SwitchListTile(
-                                    dense: true,
-                                    contentPadding: EdgeInsets.zero,
-                                    activeThumbColor: const Color(0xFFDC2626),
-                                    title: Text(stop.name),
-                                    subtitle: Text('ID: ${stop.id}'),
-                                    value: vm.selectedLineStopIds.contains(stop.id),
-                                    onChanged: vm.loading
-                                        ? null
-                                        : (selected) => vm.toggleLineStop(stop.id, selected),
+                            child: Material(
+                              type: MaterialType.transparency,
+                              child: ListView(
+                                shrinkWrap: true,
+                                children: [
+                                  ...vm.lineStops.map(
+                                    (stop) => SwitchListTile(
+                                      dense: true,
+                                      contentPadding: EdgeInsets.zero,
+                                      activeThumbColor: const Color(0xFFDC2626),
+                                      title: Text(stop.name),
+                                      subtitle: Text('ID: ${stop.id}'),
+                                      value: vm.selectedLineStopIds.contains(stop.id),
+                                      onChanged: vm.loading
+                                          ? null
+                                          : (selected) => vm.toggleLineStop(stop.id, selected),
+                                    ),
                                   ),
-                                ),
-                              ],
+                                ],
+                              ),
                             ),
                           ),
                         ],

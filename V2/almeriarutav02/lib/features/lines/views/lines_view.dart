@@ -35,6 +35,33 @@ class _LinesViewState extends State<LinesView> {
     LineStopsBottomSheet.show(context, line, vm);
   }
 
+  Future<void> _openFavoriteRoute(
+    BuildContext context,
+    String lineId,
+    int routeIndex,
+    LinesViewModel vm,
+  ) async {
+    final line = vm.lines.where((item) => item.id == lineId).firstOrNull;
+    if (line == null ||
+        routeIndex < 0 ||
+        routeIndex >= line.routes.length) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Recorrido favorito no encontrado')),
+      );
+      return;
+    }
+
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => OptimizedMapView(
+          initialLineId: lineId,
+          initialRouteIndex: routeIndex,
+        ),
+      ),
+    );
+  }
+
   Future<void> _openFavoriteStopInLines(BuildContext context, String stopId, LinesViewModel vm) async {
     StopModel? matchedStop;
     for (final line in vm.lines) {
@@ -156,6 +183,13 @@ class _LinesViewState extends State<LinesView> {
                     child: FavoritesPanel(
                       showTitle: false,
                       onLineSelected: (lineId) => _openFavoriteLine(context, lineId, viewModel),
+                      onRouteSelected: (lineId, routeIndex) =>
+                          _openFavoriteRoute(
+                            context,
+                            lineId,
+                            routeIndex,
+                            viewModel,
+                          ),
                       onStopSelected: (stopId) => _openFavoriteStopInLines(context, stopId, viewModel),
                     ),
                   ),

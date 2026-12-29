@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+
 import '../../core/theme/app_theme.dart';
 import '../../features/map/models/favorite_model.dart';
 import '../../features/map/viewmodels/favorites_viewmodel.dart';
@@ -7,6 +8,7 @@ import '../../features/map/viewmodels/favorites_viewmodel.dart';
 class FavoritesPanel extends StatelessWidget {
   final Future<void> Function(String lineId) onLineSelected;
   final Future<void> Function(String stopId) onStopSelected;
+  final Future<void> Function(String lineId, int routeIndex)? onRouteSelected;
   final VoidCallback? onFavoritesChanged;
   final bool showTitle;
   final bool closeOnSelect;
@@ -15,6 +17,7 @@ class FavoritesPanel extends StatelessWidget {
     super.key,
     required this.onLineSelected,
     required this.onStopSelected,
+    this.onRouteSelected,
     this.onFavoritesChanged,
     this.showTitle = true,
     this.closeOnSelect = false,
@@ -32,10 +35,7 @@ class FavoritesPanel extends StatelessWidget {
               if (showTitle)
                 const Text(
                   'Favoritos',
-                  style: TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.bold,
-                  ),
+                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
                 ),
               if (showTitle) const SizedBox(height: 12),
               Expanded(
@@ -47,14 +47,14 @@ class FavoritesPanel extends StatelessWidget {
                         labelColor: AppTheme.primaryRed,
                         tabs: [
                           Tab(text: 'Paradas'),
-                          Tab(text: 'Líneas'),
+                          Tab(text: 'Líneas y rutas'),
                         ],
                       ),
                       Expanded(
                         child: TabBarView(
                           children: [
                             _buildList(context, vm.stops),
-                            _buildList(context, vm.lines),
+                            _buildList(context, [...vm.lines, ...vm.routes]),
                           ],
                         ),
                       ),
@@ -71,9 +71,7 @@ class FavoritesPanel extends StatelessWidget {
 
   Widget _buildList(BuildContext context, List<FavoriteModel> items) {
     if (items.isEmpty) {
-      return const Center(
-        child: Text('No hay favoritos'),
-      );
+      return const Center(child: Text('No hay favoritos'));
     }
 
     return ListView.builder(
@@ -81,21 +79,22 @@ class FavoritesPanel extends StatelessWidget {
       itemBuilder: (context, i) {
         final fav = items[i];
         return ListTile(
-          leading: Icon(
-            fav.type == FavoriteType.stop ? Icons.location_on : Icons.directions_bus,
-            color: AppTheme.primaryRed,
-          ),
-          title: Text(
-            fav.type == FavoriteType.line ? '${fav.id} - ${fav.name}' : fav.name,
-          ),
+          leading: Icon(switch (fav.type) {
+            FavoriteType.stop => Icons.location_on,
+            FavoriteType.line => Icons.directions_bus,
+            FavoriteType.route => Icons.alt_route,
+          }, color: AppTheme.primaryRed),
+          title: Text(switch (fav.type) {
+            FavoriteType.stop => fav.name,
+            FavoriteType.line => '${fav.id} - ${fav.name}',
+            FavoriteType.route => fav.name,
+          }),
           trailing: IconButton(
             icon: const Icon(Icons.delete_outline, color: Colors.grey),
             tooltip: 'Eliminar de favoritos',
             onPressed: () async {
-              await context.read<FavoritesViewModel>().remove(
-                    fav.id,
-                    fav.type,
-                  );
+              await context.read<FavoritesViewModel>().remove(fav.id, fav.type);
+              onFavoritesChanged?.call();
             },
           ),
           onTap: () async {
@@ -105,8 +104,14 @@ class FavoritesPanel extends StatelessWidget {
 
             if (fav.type == FavoriteType.stop) {
               await onStopSelected(fav.id);
-            } else {
+            } else if (fav.type == FavoriteType.line) {
               await onLineSelected(fav.id);
+            } else if (onRouteSelected != null &&
+                fav.lineId != null &&
+                fav.routeIndex != null) {
+              await onRouteSelected!(fav.lineId!, fav.routeIndex!);
+            } else if (fav.lineId != null) {
+              await onLineSelected(fav.lineId!);
             }
           },
         );

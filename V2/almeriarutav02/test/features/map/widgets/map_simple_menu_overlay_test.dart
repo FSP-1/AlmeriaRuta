@@ -25,6 +25,29 @@ void main() {
     expect(find.text('Lineas de Autobus'), findsOneWidget);
     expect(find.text('Frecuencia:'), findsNothing);
   });
+
+  testWidgets('shows the shared FSP copyright footer at the menu bottom', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: MapSimpleMenuOverlay(isOpen: true, onClose: _noop),
+        ),
+      ),
+    );
+
+    final footer = find.text('© 2026–2027 Franco Sergio Pereyra · FSP.org');
+    expect(footer, findsOneWidget);
+    expect(
+      tester.getTopLeft(footer).dy,
+      greaterThan(tester.getTopLeft(find.byType(ListTile)).dy),
+    );
+    expect(
+      tester.getBottomRight(footer).dy,
+      greaterThan(tester.getSize(find.byType(Scaffold)).height - 80),
+    );
+  });
 }
 
 void _noop() {}

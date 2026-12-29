@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+
 import '../../../shared/services/line_models.dart';
 import '../../../shared/widgets/favorites_panel.dart';
+
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 
@@ -8,6 +10,7 @@ class FavoritesSheet extends StatelessWidget {
   final MapController mapController;
   final List<StopModel> allStops;
   final Function(String) onLineSelected;
+  final Function(String, int)? onRouteSelected;
   final Function(StopModel) onStopSelected;
   final VoidCallback onFavoritesChanged;
 
@@ -16,6 +19,7 @@ class FavoritesSheet extends StatelessWidget {
     required this.mapController,
     required this.allStops,
     required this.onLineSelected,
+    this.onRouteSelected,
     required this.onStopSelected,
     required this.onFavoritesChanged,
   });
@@ -31,6 +35,11 @@ class FavoritesSheet extends StatelessWidget {
         onLineSelected: (lineId) async {
           onLineSelected(lineId);
         },
+        onRouteSelected: onRouteSelected == null
+            ? null
+            : (lineId, routeIndex) async {
+                onRouteSelected!(lineId, routeIndex);
+              },
         onStopSelected: (stopId) async {
           _navigateToStop(stopId);
         },

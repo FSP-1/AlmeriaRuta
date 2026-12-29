@@ -24,12 +24,14 @@ import 'map_widget.dart';
 class OptimizedMapView extends StatefulWidget {
   final StopModel? initialStop;
   final String? initialLineId;
+  final int? initialRouteIndex;
   final bool openWithFavoritesFilter;
 
   const OptimizedMapView({
     super.key,
     this.initialStop,
     this.initialLineId,
+    this.initialRouteIndex,
     this.openWithFavoritesFilter = false,
   });
 
@@ -57,6 +59,7 @@ class _OptimizedMapViewState extends State<OptimizedMapView> {
         context.read<MapViewModel>(),
         initialStop: widget.initialStop,
         initialLineId: widget.initialLineId,
+        initialRouteIndex: widget.initialRouteIndex,
         openWithFavoritesFilter: widget.openWithFavoritesFilter,
       );
       if (mounted) {
@@ -138,12 +141,27 @@ class _OptimizedMapViewState extends State<OptimizedMapView> {
     MapViewModel mapViewModel,
     TourismViewModel tourismViewModel,
   ) {
-    final busLabel = switch (mapViewModel.currentFilter.mode) {
+    final filter = mapViewModel.currentFilter;
+    final selectedLine = mapViewModel.lines
+        .where((line) => line.id == filter.lineId)
+        .firstOrNull;
+    final selectedRoute =
+        selectedLine != null &&
+            filter.routeIndex != null &&
+            filter.routeIndex! >= 0 &&
+            filter.routeIndex! < selectedLine.routes.length
+        ? selectedLine.routes[filter.routeIndex!]
+        : null;
+    final busLabel = switch (filter.mode) {
       FilterMode.nearby => 'Bus: cercanas',
       FilterMode.all => 'Bus: todas',
       FilterMode.favorites => 'Bus: favoritas',
       FilterMode.line =>
-        'Bus: linea ${mapViewModel.currentFilter.lineId ?? '-'}',
+        selectedLine == null
+            ? 'Bus: línea ${filter.lineId ?? '-'}'
+            : selectedRoute == null
+            ? 'Bus: línea ${selectedLine.name}'
+            : 'Bus: ${selectedLine.name} · ${selectedRoute.name}',
     };
 
     final tourismLabel = tourismViewModel.isEnabled
@@ -155,17 +173,22 @@ class _OptimizedMapViewState extends State<OptimizedMapView> {
         : 'Zona: ${mapViewModel.activeZone!.name}';
 
     Widget statusChip(String label) {
-      return Container(
-        margin: const EdgeInsets.only(right: 8),
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(999),
-          border: Border.all(color: Colors.grey.shade300),
-        ),
-        child: Text(
-          label,
-          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+      return Tooltip(
+        message: label,
+        child: Container(
+          margin: const EdgeInsets.only(right: 8),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(999),
+            border: Border.all(color: Colors.grey.shade300),
+          ),
+          child: Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+          ),
         ),
       );
     }
@@ -174,15 +197,12 @@ class _OptimizedMapViewState extends State<OptimizedMapView> {
       width: double.infinity,
       color: const Color(0xFFF8FAFC),
       padding: const EdgeInsets.fromLTRB(10, 8, 10, 6),
-      child: SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        child: Row(
-          children: [
-            statusChip(busLabel),
-            statusChip(tourismLabel),
-            statusChip(zoneLabel),
-          ],
-        ),
+      child: Row(
+        children: [
+          Expanded(child: statusChip(busLabel)),
+          Expanded(child: statusChip(tourismLabel)),
+          Expanded(child: statusChip(zoneLabel)),
+        ],
       ),
     );
   }

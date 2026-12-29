@@ -27,7 +27,10 @@ class LineSearchUtils {
       final matchesLineInfo =
           normalizeText(line.name).contains(normalizedQuery) ||
           normalizeText(line.fullName).contains(normalizedQuery) ||
-          normalizeText(line.description).contains(normalizedQuery);
+          normalizeText(line.description).contains(normalizedQuery) ||
+          line.routes.any(
+            (route) => normalizeText(route.name).contains(normalizedQuery),
+          );
 
       if (matchesLineInfo) {
         return true;

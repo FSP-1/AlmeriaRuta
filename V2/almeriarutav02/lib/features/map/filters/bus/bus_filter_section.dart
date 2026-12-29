@@ -64,9 +64,10 @@ class BusFilterSection extends StatelessWidget {
               selected: filter.mode == FilterMode.favorites,
               icon: Icons.star,
               color: Colors.red,
-              title: 'Favoritas',
-              onTap: () {
-                mapViewModel.refreshFavoriteStops();
+              title: 'Favoritos',
+              subtitle: 'Paradas, líneas y recorridos favoritos',
+              onTap: () async {
+                await mapViewModel.refreshFavoriteStops();
                 mapViewModel.setFilter(const MapFilter.favorites());
                 onChanged();
               },
@@ -75,13 +76,10 @@ class BusFilterSection extends StatelessWidget {
               selected: filter.mode == FilterMode.line,
               icon: Icons.view_list,
               color: Colors.red,
-              title: 'Línea específica',
+              title: 'Línea o recorrido',
               subtitle: filter.mode == FilterMode.line
-                  ? mapViewModel.lines
-                        .where((line) => line.id == filter.lineId)
-                        .map((line) => line.fullName)
-                        .firstOrNull
-                  : 'Selecciona una línea',
+                  ? _selectedLineDescription(mapViewModel)
+                  : 'Selecciona una línea completa o uno de sus recorridos',
               onTap: () async {
                 await showLineSelectorSheet(
                   context: context,
@@ -94,5 +92,20 @@ class BusFilterSection extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  String? _selectedLineDescription(MapViewModel mapViewModel) {
+    final filter = mapViewModel.currentFilter;
+    final line = mapViewModel.lines
+        .where((item) => item.id == filter.lineId)
+        .firstOrNull;
+    if (line == null) return null;
+    final routeIndex = filter.routeIndex;
+    if (routeIndex == null ||
+        routeIndex < 0 ||
+        routeIndex >= line.routes.length) {
+      return 'Línea ${line.name} completa';
+    }
+    return 'Línea ${line.name} · ${line.routes[routeIndex].name}';
   }
 }

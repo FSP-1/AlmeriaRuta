@@ -7,6 +7,7 @@ LineModel _buildLine({
   required String name,
   required String fullName,
   required String description,
+  List<LineRouteModel> routes = const [],
 }) {
   return LineModel(
     id: id,
@@ -16,7 +17,8 @@ LineModel _buildLine({
     frequency: '15-30 min',
     firstService: '06:30',
     lastService: '22:30',
-    totalStops: 1,
+    totalStops: routes.fold(0, (total, route) => total + route.stops.length),
+    routes: routes,
     stops: const [],
   );
 }
@@ -53,6 +55,28 @@ void main() {
         stopMatcher: (lineId, normalizedQuery) => lineId == 'L2' && normalizedQuery == 'hospital',
       );
       expect(byStop.map((line) => line.id), ['L2']);
+    });
+
+    test('filterLines matches route names', () {
+      final lines = [
+        _buildLine(
+          id: 'L1',
+          name: 'L1',
+          fullName: 'Centro',
+          description: 'Ruta centro',
+          routes: [LineRouteModel(name: 'Hospital - Centro', stops: const [])],
+        ),
+        _buildLine(
+          id: 'L2',
+          name: 'L2',
+          fullName: 'Este',
+          description: 'Ruta este',
+        ),
+      ];
+
+      final filtered = LineSearchUtils.filterLines(lines, 'hospital');
+
+      expect(filtered.map((line) => line.id), ['L1']);
     });
   });
 }

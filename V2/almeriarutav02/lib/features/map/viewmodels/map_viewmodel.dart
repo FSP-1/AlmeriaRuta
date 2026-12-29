@@ -41,6 +41,8 @@ class MapViewModel extends ChangeNotifier {
   bool _showBusStops = true;
   MapFilter _currentFilter = const MapFilter.nearby();
   Set<String> _favoriteStopIds = {};
+  Set<String> _favoriteLineIds = {};
+  Set<({String lineId, int routeIndex})> _favoriteRoutes = {};
   ZoneModel? _activeZone;
   bool _isLoadingStops = false;
   bool _isLoading = false;
@@ -181,16 +183,31 @@ class MapViewModel extends ChangeNotifier {
   Future<void> refreshFavoriteStops() async {
     final prefs = await SharedPreferences.getInstance();
     final data = prefs.getStringList('favorites') ?? [];
-    final ids = <String>{};
+    final stopIds = <String>{};
+    final lineIds = <String>{};
+    final routes = <({String lineId, int routeIndex})>{};
     for (final item in data) {
       try {
         final fav = FavoriteModel.fromJson(json.decode(item));
-        if (fav.type == FavoriteType.stop) ids.add(fav.id);
+        if (fav.type == FavoriteType.stop) {
+          stopIds.add(fav.id);
+        } else if (fav.type == FavoriteType.line) {
+          lineIds.add(fav.id);
+        } else if (fav.type == FavoriteType.route &&
+            fav.lineId != null &&
+            fav.routeIndex != null &&
+            fav.routeIndex! >= 0) {
+          routes.add((lineId: fav.lineId!, routeIndex: fav.routeIndex!));
+        }
       } catch (_) {}
     }
-    _favoriteStopIds = ids;
+    _favoriteStopIds = stopIds;
+    _favoriteLineIds = lineIds;
+    _favoriteRoutes = routes;
     if (_currentFilter.mode == FilterMode.favorites &&
-        _favoriteStopIds.isEmpty) {
+        _favoriteStopIds.isEmpty &&
+        _favoriteLineIds.isEmpty &&
+        _favoriteRoutes.isEmpty) {
       _currentFilter = const MapFilter.nearby();
     }
     notifyListeners();
@@ -227,15 +244,16 @@ class MapViewModel extends ChangeNotifier {
               }).toList(),
       FilterMode.all => _stops,
       FilterMode.favorites =>
-        _favoriteStopIds.isEmpty
+        _favoriteStopIds.isEmpty &&
+                _favoriteLineIds.isEmpty &&
+                _favoriteRoutes.isEmpty
             ? <StopModel>[]
-            : _stops.where((s) => _favoriteStopIds.contains(s.id)).toList(),
-      FilterMode.line =>
-        _currentFilter.lineId == null
-            ? _stops
-            : _stops
-                  .where((s) => s.lineIds.contains(_currentFilter.lineId))
-                  .toList(),
+            : _stops.where((stop) {
+                return _favoriteStopIds.contains(stop.id) ||
+                    stop.lineIds.any(_favoriteLineIds.contains) ||
+                    _isFavoriteRouteStop(stop.id);
+              }).toList(),
+      FilterMode.line => _stopsForLineFilter(),
     };
 
     if (_activeZone == null) return byMode;
@@ -245,6 +263,43 @@ class MapViewModel extends ChangeNotifier {
         _activeZone!.polygon,
       );
     }).toList();
+  }
+
+  List<StopModel> _stopsForLineFilter() {
+    final lineId = _currentFilter.lineId;
+    if (lineId == null) return _stops;
+
+    final routeIndex = _currentFilter.routeIndex;
+    if (routeIndex == null) {
+      return _stops.where((stop) => stop.lineIds.contains(lineId)).toList();
+    }
+
+    final line = _lines.where((item) => item.id == lineId).firstOrNull;
+    if (line == null || routeIndex < 0 || routeIndex >= line.routes.length) {
+      return <StopModel>[];
+    }
+
+    final routeStopIds = line.routes[routeIndex].stops
+        .map((stop) => stop.id)
+        .toSet();
+    return _stops.where((stop) => routeStopIds.contains(stop.id)).toList();
+  }
+
+  bool _isFavoriteRouteStop(String stopId) {
+    for (final favoriteRoute in _favoriteRoutes) {
+      final line = _lines
+          .where((item) => item.id == favoriteRoute.lineId)
+          .firstOrNull;
+      if (line == null || favoriteRoute.routeIndex >= line.routes.length) {
+        continue;
+      }
+      if (line.routes[favoriteRoute.routeIndex].stops.any(
+        (stop) => stop.id == stopId,
+      )) {
+        return true;
+      }
+    }
+    return false;
   }
 
   // ── Zone ──────────────────────────────────────────────────────────────────

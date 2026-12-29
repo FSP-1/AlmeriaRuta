@@ -1,6 +1,8 @@
 import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
 import '../models/favorite_model.dart';
 
 class FavoritesViewModel extends ChangeNotifier {
@@ -15,6 +17,9 @@ class FavoritesViewModel extends ChangeNotifier {
 
   List<FavoriteModel> get lines =>
       _favorites.where((f) => f.type == FavoriteType.line).toList();
+
+  List<FavoriteModel> get routes =>
+      _favorites.where((f) => f.type == FavoriteType.route).toList();
 
   Future<void> load() async {
     final prefs = await SharedPreferences.getInstance();

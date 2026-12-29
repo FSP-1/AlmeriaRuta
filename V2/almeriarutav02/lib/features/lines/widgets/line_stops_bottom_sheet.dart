@@ -309,30 +309,33 @@ class _LineStopsContentState extends State<_LineStopsContent> {
     Color lineColor,
     FavoritesViewModel favVM,
   ) {
-    return ExpansionTile(
-      initiallyExpanded: true,
-      tilePadding: EdgeInsets.zero,
-      childrenPadding: const EdgeInsets.only(bottom: 8),
-      title: Text(
-        route.name,
-        style: const TextStyle(fontWeight: FontWeight.w700),
+    return Material(
+      color: Colors.white,
+      child: ExpansionTile(
+        initiallyExpanded: true,
+        tilePadding: EdgeInsets.zero,
+        childrenPadding: const EdgeInsets.only(bottom: 8),
+        title: Text(
+          route.name,
+          style: const TextStyle(fontWeight: FontWeight.w700),
+        ),
+        subtitle: Text('${route.stops.length} paradas'),
+        children: route.stops
+            .asMap()
+            .entries
+            .map(
+              (entry) => _buildStopTile(
+                context: context,
+                stop: entry.value,
+                currentLine: currentLine,
+                linesViewModel: linesViewModel,
+                lineColor: lineColor,
+                favVM: favVM,
+                isLast: entry.key == route.stops.length - 1,
+              ),
+            )
+            .toList(),
       ),
-      subtitle: Text('${route.stops.length} paradas'),
-      children: route.stops
-          .asMap()
-          .entries
-          .map(
-            (entry) => _buildStopTile(
-              context: context,
-              stop: entry.value,
-              currentLine: currentLine,
-              linesViewModel: linesViewModel,
-              lineColor: lineColor,
-              favVM: favVM,
-              isLast: entry.key == route.stops.length - 1,
-            ),
-          )
-          .toList(),
     );
   }
 

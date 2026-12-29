@@ -27,5 +27,21 @@ void main() {
       expect(favorite.id, '2');
       expect(favorite.type, FavoriteType.line);
     });
+
+    test('route favorites retain their parent line and route index', () {
+      final favorite = FavoriteModel(
+        id: 'route:L1:1',
+        name: 'Hospital - Centro',
+        type: FavoriteType.route,
+        lineId: 'L1',
+        routeIndex: 1,
+      );
+
+      final restored = FavoriteModel.fromJson(favorite.toJson());
+
+      expect(restored.type, FavoriteType.route);
+      expect(restored.lineId, 'L1');
+      expect(restored.routeIndex, 1);
+    });
   });
 }

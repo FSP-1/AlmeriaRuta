@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:fsp_branding/fsp_branding.dart';
 
 import '../../lines/views/lines_view.dart';
 
@@ -93,6 +94,9 @@ class MapSimpleMenuOverlay extends StatelessWidget {
                       ),
                     ),
                   ),
+                  const Spacer(),
+                  const Divider(height: 1),
+                  const FspCopyrightFooter(),
                 ],
               ),
             ),

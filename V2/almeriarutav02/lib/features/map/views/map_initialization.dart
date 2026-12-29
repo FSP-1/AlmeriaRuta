@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:latlong2/latlong.dart';
+
 import '../models/filter_mode.dart';
 import '../viewmodels/map_viewmodel.dart';
 import '../../../shared/services/line_models.dart';
@@ -13,11 +14,18 @@ class MapInitializationHandler {
     MapViewModel mapViewModel, {
     required StopModel? initialStop,
     required String? initialLineId,
+    int? initialRouteIndex,
     required bool openWithFavoritesFilter,
   }) async {
     await mapViewModel.initialize();
 
     if (!context.mounted) return;
+
+    if (initialLineId != null && initialRouteIndex != null) {
+      mapViewModel.setFilter(
+        MapFilter.line(initialLineId, routeIndex: initialRouteIndex),
+      );
+    }
 
     if (initialStop != null) {
       if (!openWithFavoritesFilter) {

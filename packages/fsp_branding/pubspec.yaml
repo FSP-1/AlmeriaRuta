@@ -1,0 +1,12 @@
+name: fsp_branding
+description: Shared FSP branding widgets for Flutter applications.
+publish_to: none
+version: 1.0.0
+
+environment:
+  sdk: ^3.14.0
+  flutter: ">=3.47.0"
+
+dependencies:
+  flutter:
+    sdk: flutter

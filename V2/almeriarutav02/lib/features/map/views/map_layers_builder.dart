@@ -27,7 +27,7 @@ class MapLayersBuilder {
       // Base tile layer
       TileLayer(
         urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-        userAgentPackageName: 'com.example.almeriarutav02',
+        userAgentPackageName: 'com.almeriaruta.app',
       ),
 
       // Active zone polygon

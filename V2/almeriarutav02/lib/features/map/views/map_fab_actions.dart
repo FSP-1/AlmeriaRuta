@@ -32,6 +32,11 @@ class MapFabActions {
         onLineSelected: (lineId) {
           mapViewModel.setFilter(MapFilter.line(lineId));
         },
+        onRouteSelected: (lineId, routeIndex) {
+          mapViewModel.setFilter(
+            MapFilter.line(lineId, routeIndex: routeIndex),
+          );
+        },
         onStopSelected: (stop) {
           mapViewModel.clearRoute();
           mapViewModel.refreshFavoriteStops();
@@ -44,5 +49,4 @@ class MapFabActions {
     );
     mapViewModel.refreshFavoriteStops();
   }
-
 }

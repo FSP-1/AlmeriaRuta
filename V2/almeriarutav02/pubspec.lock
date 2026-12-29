@@ -296,6 +296,13 @@ packages:
     description: flutter
     source: sdk
     version: "0.0.0"
+  fsp_branding:
+    dependency: "direct main"
+    description:
+      path: "../../packages/fsp_branding"
+      relative: true
+    source: path
+    version: "1.0.0"
   geoclue:
     dependency: transitive
     description:

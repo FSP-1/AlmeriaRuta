@@ -1,8 +1,13 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:almeriarutav02/features/map/models/filter_mode.dart';
+import 'package:almeriarutav02/features/map/models/favorite_model.dart';
 import 'package:almeriarutav02/features/map/models/location_model.dart';
 import 'package:almeriarutav02/features/map/models/zone_model.dart';
+import 'package:almeriarutav02/features/map/services/stop_loader_service.dart';
 import 'package:almeriarutav02/features/map/tourism/models/tourist_place.dart';
 import 'package:almeriarutav02/features/map/tourism/utils/tourist_bus_route_planner.dart';
 import 'package:almeriarutav02/features/map/viewmodels/map_viewmodel.dart';
@@ -10,6 +15,8 @@ import 'package:almeriarutav02/shared/services/line_models.dart';
 
 void main() {
   group('MapViewModel', () {
+    TestWidgetsFlutterBinding.ensureInitialized();
+
     test('starts with expected defaults', () {
       final vm = MapViewModel();
 
@@ -25,6 +32,123 @@ void main() {
       vm.setFilter(const MapFilter.all());
 
       expect(vm.currentFilter.mode, FilterMode.all);
+    });
+
+    test('route filter returns only the selected route stops', () async {
+      SharedPreferences.setMockInitialValues({});
+      final firstStop = _stop('101', lineIds: const {'L1'});
+      final secondStop = _stop('102', lineIds: const {'L1'});
+      final line = _line(
+        'L1',
+        [
+          LineRouteModel(name: 'Centro', stops: [firstStop]),
+          LineRouteModel(name: 'Hospital', stops: [secondStop]),
+        ],
+        stops: [firstStop, secondStop],
+      );
+      final vm = MapViewModel(
+        stopLoader: _MemoryStopLoaderService(
+          lines: [line],
+          stops: [firstStop, secondStop],
+        ),
+      );
+
+      await vm.loadStops();
+      vm.setFilter(MapFilter.line('L1'));
+
+      expect(vm.filteredStops, hasLength(2));
+
+      vm.setFilter(MapFilter.line('L1', routeIndex: 1));
+
+      expect(vm.filteredStops.map((stop) => stop.id), ['102']);
+    });
+
+    test(
+      'favorites filter includes stops on favorite lines and favorite stops',
+      () async {
+        final savedStop = _stop('103', lineIds: const {'L2'});
+        final lineStop = _stop('101', lineIds: const {'L1'});
+        final otherLineStop = _stop('102', lineIds: const {'L2'});
+        final line = _line(
+          'L1',
+          [
+            LineRouteModel(name: 'Centro', stops: [lineStop]),
+          ],
+          stops: [lineStop],
+        );
+        SharedPreferences.setMockInitialValues({
+          'favorites': [
+            jsonEncode(
+              FavoriteModel(
+                id: 'L1',
+                name: 'Línea 1',
+                type: FavoriteType.line,
+              ).toJson(),
+            ),
+            jsonEncode(
+              FavoriteModel(
+                id: '103',
+                name: 'Parada favorita',
+                type: FavoriteType.stop,
+              ).toJson(),
+            ),
+          ],
+        });
+        final vm = MapViewModel(
+          stopLoader: _MemoryStopLoaderService(
+            lines: [line],
+            stops: [lineStop, otherLineStop, savedStop],
+          ),
+        );
+
+        await vm.loadStops();
+        await vm.refreshFavoriteStops();
+        vm.setFilter(const MapFilter.favorites());
+
+        expect(
+          vm.filteredStops.map((stop) => stop.id),
+          containsAll(['101', '103']),
+        );
+        expect(vm.filteredStops, hasLength(2));
+      },
+    );
+
+    test('favorites filter includes only stops on a favorite route', () async {
+      SharedPreferences.setMockInitialValues({
+        'favorites': [
+          jsonEncode(
+            FavoriteModel(
+              id: 'route:L1:1',
+              name: 'Hospital',
+              type: FavoriteType.route,
+              lineId: 'L1',
+              routeIndex: 1,
+            ).toJson(),
+          ),
+        ],
+      });
+      final firstStop = _stop('101', lineIds: const {'L1'});
+      final secondStop = _stop('102', lineIds: const {'L1'});
+      final line = _line(
+        'L1',
+        [
+          LineRouteModel(name: 'Centro', stops: [firstStop]),
+          LineRouteModel(name: 'Hospital', stops: [secondStop]),
+        ],
+        stops: [firstStop, secondStop],
+      );
+      final vm = MapViewModel(
+        stopLoader: _MemoryStopLoaderService(
+          lines: [line],
+          stops: [firstStop, secondStop],
+        ),
+      );
+
+      await vm.loadStops();
+      await vm.refreshFavoriteStops();
+      vm.setFilter(const MapFilter.favorites());
+
+      expect(vm.filteredStops.map((stop) => stop.id), ['102']);
     });
 
     test('clearZoneFilter clears active zone', () {
@@ -320,4 +444,46 @@ void main() {
       expect(vm.touristBusRouteStops, isEmpty);
     });
   });
+}
+
+StopModel _stop(String id, {Set<String> lineIds = const {}}) {
+  return StopModel(
+    id: id,
+    name: 'Parada $id',
+    lat: 36.84,
+    lon: -2.46,
+    zone: 'A',
+    lineIds: lineIds,
+  );
+}
+
+LineModel _line(
+  String id,
+  List<LineRouteModel> routes, {
+  required List<StopModel> stops,
+}) {
+  return LineModel(
+    id: id,
+    name: id,
+    fullName: routes.first.name,
+    description: 'Línea $id',
+    frequency: 'No disponible',
+    firstService: '--:--',
+    lastService: '--:--',
+    totalStops: stops.length,
+    routes: routes,
+    stops: stops,
+  );
+}
+
+class _MemoryStopLoaderService extends StopLoaderService {
+  final List<LineModel> lines;
+  final List<StopModel> stops;
+
+  _MemoryStopLoaderService({required this.lines, required this.stops});
+
+  @override
+  Future<({List<LineModel> lines, List<StopModel> stops})> load() async {
+    return (lines: lines, stops: stops);
+  }
 }
