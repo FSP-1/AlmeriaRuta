@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../tourism/models/tourist_place.dart';
 import '../../tourism/viewmodels/tourism_viewmodel.dart';

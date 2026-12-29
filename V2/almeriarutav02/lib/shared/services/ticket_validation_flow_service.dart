@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../features/notifications/models/user_notification.dart';
 import '../../features/notifications/services/backend_notifications_api_service.dart';

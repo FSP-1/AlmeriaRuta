@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../home/views/widgets/coming_soon_dialog.dart';
 import '../models/coming_soon_mock.dart';

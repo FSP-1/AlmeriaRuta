@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:almeriarutav02/features/notifications/models/user_notification.dart';
 import 'package:almeriarutav02/features/notifications/views/widgets/remote_inbox_section.dart';

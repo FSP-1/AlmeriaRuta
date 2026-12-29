@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../models/tourist_place.dart';
 import '../utils/tourist_bus_route_planner.dart';

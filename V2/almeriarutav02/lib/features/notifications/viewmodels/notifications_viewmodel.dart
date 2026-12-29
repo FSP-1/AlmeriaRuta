@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../shared/services/bus_api_service.dart';
 import '../../../shared/services/line_models.dart';
