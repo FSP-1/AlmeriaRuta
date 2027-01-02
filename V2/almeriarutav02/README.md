@@ -25,6 +25,20 @@ El mapa base y OSRM son servicios externos y requieren conexión a Internet.
 No se necesita iniciar el backend de AlmeriaRuta para cargar los datos del
 mapa.
 
+## Privacidad y datos
+
+- No se crean cuentas ni se envían datos de cuenta a un backend de AlmeriaRuta.
+- Los favoritos se guardan localmente en el dispositivo.
+- La ubicación del dispositivo se usa para centrar el mapa y calcular rutas.
+  Al solicitar una ruta, las coordenadas del origen y destino se envían por
+  HTTPS a OSRM; la precisión depende del permiso de ubicación concedido.
+- OpenStreetMap recibe las solicitudes HTTPS de las teselas visibles y puede
+  recibir datos técnicos como la dirección IP y las zonas del mapa solicitadas.
+- La app no necesita permisos de ubicación en segundo plano ni notificaciones.
+
+La declaración de Seguridad de los datos de Google Play y la política de
+privacidad deben reflejar estos servicios externos y el uso de ubicación.
+
 ## Arquitectura
 
 La app usa MVVM con `Provider` y `ChangeNotifier`.

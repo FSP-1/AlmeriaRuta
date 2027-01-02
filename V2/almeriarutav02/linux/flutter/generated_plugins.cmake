@@ -3,8 +3,6 @@
 #
 
 list(APPEND FLUTTER_PLUGIN_LIST
-  flutter_timezone
-  objectbox_flutter_libs
   url_launcher_linux
 )
 

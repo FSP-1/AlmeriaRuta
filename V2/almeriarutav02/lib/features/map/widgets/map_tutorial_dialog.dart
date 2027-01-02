@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/theme/app_theme.dart';
 
@@ -175,6 +176,20 @@ class MapTutorialDialog extends StatelessWidget {
                       title: 'Cómo llegar',
                       description: 'Desde los detalles de una parada, puedes ver la ruta',
                     ),
+                    const SizedBox(height: 12),
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: const Icon(
+                        Icons.privacy_tip_outlined,
+                        color: AppTheme.primaryRed,
+                      ),
+                      title: const Text('Política de privacidad'),
+                      subtitle: const Text(
+                        'https://fsp-1.github.io/privacidad-almeriaruta.html',
+                      ),
+                      trailing: const Icon(Icons.open_in_new),
+                      onTap: () => _openPrivacyPolicy(context),
+                    ),
                   ],
                 ),
               ),
@@ -207,6 +222,18 @@ class MapTutorialDialog extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  Future<void> _openPrivacyPolicy(BuildContext context) async {
+    final uri = Uri.https('fsp-1.github.io', '/privacidad-almeriaruta.html');
+    final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
+    if (!opened && context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('No se pudo abrir la política de privacidad.'),
+        ),
+      );
+    }
   }
 
   Widget _buildHelpItem({

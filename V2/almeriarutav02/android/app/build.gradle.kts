@@ -1,3 +1,6 @@
+import java.io.FileInputStream
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("kotlin-android")
@@ -5,10 +8,58 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+val keystoreProperties = Properties()
+val keystorePropertiesFile = rootProject.file("key.properties")
+if (keystorePropertiesFile.exists()) {
+    FileInputStream(keystorePropertiesFile).use { keystoreProperties.load(it) }
+}
+
+val requiredSigningProperties = listOf(
+    "storePassword",
+    "keyPassword",
+    "keyAlias",
+    "storeFile",
+)
+val missingSigningProperties = requiredSigningProperties.filter {
+    keystoreProperties.getProperty(it).isNullOrBlank()
+}
+val releaseKeystoreFile = keystoreProperties.getProperty("storeFile")?.let(::file)
+val releaseSigningConfigured =
+    missingSigningProperties.isEmpty() && releaseKeystoreFile?.isFile == true
+val releaseBuildRequested = gradle.startParameter.taskNames.any {
+    it.substringAfterLast(':').contains("Release", ignoreCase = true)
+}
+
+if (releaseBuildRequested && !releaseSigningConfigured) {
+    val reason = when {
+        !keystorePropertiesFile.isFile ->
+            "android/key.properties is missing."
+        missingSigningProperties.isNotEmpty() ->
+            "Missing values in android/key.properties: ${missingSigningProperties.joinToString()}."
+        else ->
+            "The keystore configured in android/key.properties does not exist."
+    }
+    throw GradleException(
+        "Release signing is not configured. $reason " +
+            "Create the upload keystore and configure android/key.properties.",
+    )
+}
+
 android {
     namespace = "com.almeriaruta.app"
     compileSdk = 37
     ndkVersion = "28.2.13676358"
+
+    signingConfigs {
+        if (releaseSigningConfigured) {
+            create("release") {
+                keyAlias = keystoreProperties.getProperty("keyAlias")
+                keyPassword = keystoreProperties.getProperty("keyPassword")
+                storeFile = releaseKeystoreFile
+                storePassword = keystoreProperties.getProperty("storePassword")
+            }
+        }
+    }
 
     compileOptions {
         isCoreLibraryDesugaringEnabled = true
@@ -29,9 +80,9 @@ android {
 
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            if (releaseSigningConfigured) {
+                signingConfig = signingConfigs.getByName("release")
+            }
         }
     }
 }
